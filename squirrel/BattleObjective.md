@@ -1,0 +1,49 @@
+# BattleObjective
+
+*Squirrel (house API) · type*
+
+One AI battle objective - a task with units allocated to it. Reads null once the AI drops it.
+
+[← index](../README.md)
+
+## Fields
+
+| Name | Type | Access | Description |
+| --- | --- | --- | --- |
+| `ai` | `BattleAi?` | read-only | The AI that created it. |
+| `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
+| `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
+| `isPlayerObjective` | `bool` | read-only | Whether a player set it. |
+| `isRequired` | `bool` | read/write | Whether the AI must resource it. The one writable member on this type. |
+| `priority` | `int` | read-only | Its current priority. |
+| `ticks` | `int` | read-only | How many ticks it has been alive. |
+| `type` | `int` | read-only | The objective type: 0 invalid, 1 move to point, 2 attack battlegroup, 3 defend hill, 4 defend forest, 5 defend area, 6 defend crossing, 7 assault crossing, 8 defend line, 9 scout, 10 withdraw, 11 defend settlement, 12 support defend settlement, 13 attack settlement, 14 skirmish, 15 bombard, 16 attack model, 17 sally out, 18 ambush. |
+| `unitCount` | `int` | read-only | How many units are allocated to it. |
+| `valid` | `bool` | read-only | True while the object this reference names is still alive. Every other member of a dead reference reads null; reading one is never an error. |
+
+## Methods
+
+### isValid
+
+```
+BattleObjective.isValid() -> bool
+```
+
+The `valid` property, for callers who prefer a call.
+
+**Returns** `bool` — True while the object is still alive.
+
+### unit
+
+```
+BattleObjective.unit(index: int) -> Unit?
+```
+
+An allocated unit by index, 0-based.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `index` | `int` |  |
+
+**Returns** `Unit?`
+

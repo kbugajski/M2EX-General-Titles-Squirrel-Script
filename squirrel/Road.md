@@ -1,0 +1,48 @@
+# Road
+
+*Squirrel (house API) · type*
+
+A road on the strategy map. Addressed by its slot in the road manager, which only ever grows.
+
+[← index](../README.md)
+
+## Fields
+
+| Name | Type | Access | Description |
+| --- | --- | --- | --- |
+| `coordCount` | `int` | read-only | Tiles the road covers. |
+| `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
+| `id` | `int` | read-only | The road's slot in the road manager. |
+| `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
+| `isTruncated` | `bool` | read-only | Whether the road still has an unbuilt remainder. |
+| `regionEnd` | `int` | read-only | The region it ends in. |
+| `regionStart` | `int` | read-only | The region the road starts in. |
+| `tradeValue` | `int` | read/write | Trade carried by this road. |
+| `valid` | `bool` | read-only | True while the object this reference names is still alive. Every other member of a dead reference reads null; reading one is never an error. |
+
+## Methods
+
+### coord
+
+```
+Road.coord(index: int) -> table?
+```
+
+A tile the road runs through, as {x, y}.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `index` | `int` |  |
+
+**Returns** `table?`
+
+### isValid
+
+```
+Road.isValid() -> bool
+```
+
+The `valid` property, for callers who prefer a call.
+
+**Returns** `bool` — True while the object is still alive.
+
