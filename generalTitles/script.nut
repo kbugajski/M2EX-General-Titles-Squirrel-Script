@@ -1,15 +1,25 @@
 local helpers = require("generalTitles/helpers/helper");
-local anciIgnore = require("generalTitles/data/descr_ignore_ancilarries")
 
+// descr files load
+local anciIgnore = require("generalTitles/data/descr_ignore_ancillaries");
+local anciTypes = require("generalTitles/data/descr_ancillary_types");
+local anciLevels = require("generalTitles/data/descr_ancillaries_levels");
+local anciCounts = require("generalTitles/data/descr_ancillaries_name_counts");
+
+//helpers setup
 local p = helpers.p;
 local stringChopByLeft = helpers.stringChopByLeft;
 local stringChopFromRightTillChar = helpers.stringChopFromRightTillChar;
 local getRomanicNumber = helpers.getRomanicNumber;
 
-local TITLE_ANCILLARY_TYPE = "special_title";
+//local TITLE_ANCILLARY_TYPE = "dearmad_her";
 
 // Persistent data keys
 local PERSISTENT_ROOT = "genTitles";
+local persist = ::persistent[PERSISTENT_ROOT];
+
+// label sequence perfix
+local labelPerfix = "genTitles_seq_";
 
 // Forward declarations
 local scriptInit;
@@ -20,6 +30,7 @@ local applyTitleToGeneral;
 local removeTitleFromGeneral;
 local handlePromotion;
 local appendAndGetCount;
+local setCharacterLabel;
 
 
 // --------------------------------------------------------
@@ -29,30 +40,30 @@ scriptInit = function() {
 	p("Initializing persistent data.");
 
 	if (!(PERSISTENT_ROOT in ::persistent)) {
-		::persistent.genTitles <- {
+		::persistent[PERSISTENT_ROOT] <- {
+			//constants
+			DEFAULT_LEVEL = anciLevels.DEFAULT_TITLE_LEVEL
+
+			//variables
+			label_sequence = 0,
+
+			//runtime tables
 			currentTitleHolders = {},
 			titleHolderCounts = {},
-			aliveTitleHolderTrack = {}
+			aliveTitleHolderTrack = {},
+
+			//descr tables (constant)
+			anciIgnore = anciIgnore.data,
+			anciLevels = anciLevels.data,
+			anciTypes = anciTypes.data,
+			anciCounts = anciCounts.data,
+
 		};
 	return;
-}
-
-	if(PERSISTENT_ROOT in ::persistent){
-		::persistent[PERSISTENT_ROOT] <- {};
-	}
-	local data = ::persistent.genTitles;
-
-	if (!("currentTitleHolders" in data)) {
-		data.currentTitleHolders <- {};
-	}
-	if (!("titleHolderCounts" in data)) {
-		data.titleHolderCounts <- {};
-	}
-	if (!("aliveTitleHolderTrack" in data)) {
-		data.aliveTitleHolderTrack <- {};
 	}
 
-	p("General titles: persistent data initialized.");
+
+	p("Persistent data initialized.");
 };
 
 
@@ -163,10 +174,15 @@ transferTitleToGeneral = function(ancillaryName, newHolder) {
 	local currentHolders =
 		::persistent.genTitles.currentTitleHolders;
 
-	if (ancillaryName in currentHolders) {
-		local previousHolder = currentHolders[ancillaryName];
+	//check if newHolder has a label
+	if (newHolder.label == null || newHolder.label == ""){
 
-		if (previousHolder == newHolder) {
+	}
+
+	if (ancillaryName in currentHolders) {
+		local previousHolderLabel = currentHolders[ancillaryName];
+
+		if (previousHolderLabel == newHolder.label) {
 			p("Character already holds title '" + ancillaryName + "'.");
 			return;
 		}
@@ -174,13 +190,13 @@ transferTitleToGeneral = function(ancillaryName, newHolder) {
 		p("Transferring title '" + ancillaryName +
 			"' to " + newHolder.displayName + ".");
 
-		removeTitleFromGeneral(previousHolder, ancillaryName);
-		currentHolders[ancillaryName] = newHolder;
+		removeTitleFromGeneral(previousHolderLabel, ancillaryName);
+		currentHolders[ancillaryName] = newHolder.label;
 		return;
 	}
 
 	p("Registering first holder of title '" + ancillaryName + "'.");
-	currentHolders[ancillaryName] <- newHolder;
+	currentHolders[ancillaryName] <- newHolder.label;
 };
 
 
@@ -199,7 +215,7 @@ handlePromotion = function(event) {
 	local titlesToRemove = [];
 
 	foreach (ancillaryName, holder in currentHolders) {
-		if (holder == general) {
+		if (holder == general.label) {
 			titlesToRemove.append(ancillaryName);
 		}
 	}
@@ -214,6 +230,13 @@ handlePromotion = function(event) {
 	}
 };
 
+
+setCharacterLabel = function(character) {
+	local seq = persist.label_sequence;
+	character.label = labelPerfix + "_" + seq;
+	persist.label_sequence = seq + 1;
+	p("Character new label: " + character.label);
+}
 
 // --------------------------------------------------------
 // TITLE HOLDER NUMBERING
