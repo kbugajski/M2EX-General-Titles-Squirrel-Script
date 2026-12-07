@@ -1,13 +1,13 @@
 enum AncillaryIgnoreModeEnum {
-	NoIgnore, // dont ignore, used as default ignore argument value in function, that applies title to general (important)
-	Default, // ignore, dont apply title to general at all
-	NoCount // ignore, dont add romanic count suffix, but still add title prefix to character name
+	NoIgnore = 0, // dont ignore, used as default ignore argument value in function, that applies title to general (important)
+	Default = 1, // ignore, dont apply title to general at all
+	NoCount = 2// ignore, dont add romanic count suffix, but still add title prefix to character name
 }
 
 local helpers = require("generalTitles/helpers/helper");
 
 // descr files load
-local f_anciIgnore = require("generalTitles/data/descr_ignore_ancillaries");
+local f_anciIgnore = require("generalTitles/data/descr_ancillaries_ignore");
 local f_anciTypes = require("generalTitles/data/descr_ancillary_types");
 local f_anciLevels = require("generalTitles/data/descr_ancillaries_levels");
 local f_anciCounts = require("generalTitles/data/descr_ancillaries_name_counts");
@@ -21,6 +21,7 @@ local d_anciOverrides = f_anciOverrides.data;
 
 //helpers setup
 local p = helpers.p;
+local get = helpers.getNullable;
 local stringChopByLeft = helpers.stringChopByLeft;
 local stringChopFromRightTillChar = helpers.stringChopFromRightTillChar;
 local getRomanicNumber = helpers.getRomanicNumber;
@@ -42,9 +43,11 @@ local transferTitleToGeneral;
 local applyTitleToGeneral;
 local removeTitleFromGeneral;
 local handlePromotion;
+local handleDegradation;
 local appendAndGetCount;
 local setCharacterLabel;
-local getAnciOfHightestLevel;
+local getCharacterHighestLevelTitle;
+local getAliveGeneralCount;
 
 
 // --------------------------------------------------------
@@ -87,26 +90,36 @@ local getAnciOfHightestLevel;
 		ancillaryIgnore = pers.anciIgnore[ancillary.name];
 	}
 
+	if(general.label == null || general.label == "")
+		setCharacterLabel(general);
+
 	local isNoCount = false;
+	p("AncillaryIgnore value: " + ancillaryIgnore);
 	if (ancillaryIgnore != null) {
 		if (ancillaryIgnore == AncillaryIgnoreModeEnum.Default)
 			return;
-		else if (ancillaryIgnore == AncillaryIgnoreModeEnum.NoCount)
+		else if (ancillaryIgnore == AncillaryIgnoreModeEnum.NoCount){
+			p("isNoCount = true");
 			isNoCount = true;
+		}
 	}
 
 	local highestAnci = null
 	local generalTitles = getCharacterTitleAncillaries(general);
 	local titleCount = generalTitles.len();
 	if (titleCount > 1) {
-		highestAnci = getAnciOfHightestLevel(generalTitles);
+		highestAnci = getCharacterHighestLevelTitle(generalTitles);
 	} else {
 		highestAnci = ancillary.name;
 	}
 
 	p("Highest anci: " + highestAnci + ", acquired acni: " + ancillary.name);
 
-	local count = appendAndGetCount(general, ancillary.name, isNoCount)
+	local count = null;
+	if (isNoCount == false){
+		count = appendAndGetCount(general, ancillary.name, isNoCount)
+	}
+
 	p("Count: " + count);
 	p("Title count: " + titleCount);
 	if (highestAnci == ancillary.name) {
@@ -115,7 +128,7 @@ local getAnciOfHightestLevel;
 			local currentAttachedTilte = pers.displayedTitleOfgeneral[general.label];
 			removeTitleFromGeneral(general.label, currentAttachedTilte, false);
 		}
-		applyTitleToGeneral(general, ancillary.name, count, isNoCount);
+		applyTitleToGeneral(general, ancillary.name, count, ancillaryIgnore);
 	}
 
 
@@ -134,17 +147,33 @@ local getAnciOfHightestLevel;
 	handlePromotion(event);
 });
 
+::events.on("CeasedFactionHeir", function(event) {
+	p("CeasedFactionHeir event hit.");
+	handleDegradation(event);
+});
+
+::events.on("CeasedFactionLeader", function(event) {
+	p("CeasedFactionLeader event hit.");
+	handleDegradation(event);
+});
+
 // --------------------------------------------------------
 // INITIALIZATION
 
 scriptInit = function() {
 	p("Initializing persistent data.");
 
+	//clone d_anciCounts
+	local anciCountsClone = {};
+	foreach (anci, namesTable in d_anciCounts) {
+        anciCountsClone[anci] <- clone namesTable;
+    }
+
 	if (!(PERSISTENT_ROOT in ::persistent)) {
 		::persistent[PERSISTENT_ROOT] <- {
 			label_sequence = 0,
 			currentTitleHolders = {},
-			titleHolderCounts = d_anciCounts,
+			titleHolderCounts = anciCountsClone,
 			aliveTitleHolderTrack = {},
 			displayedTitleOfgeneral = {},
 			anciIgnore = d_anciIgnore,
@@ -206,7 +235,7 @@ applyTitleToGeneral = function(general, ancillaryName, count, IgnoreEnum) {
 
 	local romanCount = null;
 
-	if (IgnoreEnum != AncillaryIgnoreModeEnum.NoCount) {
+	if (IgnoreEnum != AncillaryIgnoreModeEnum.NoCount && count != null) {
 		p("Ignore is not NoCount")
 		romanCount = getRomanicNumber(count);
 	}
@@ -315,7 +344,7 @@ removeTitleFromGeneral = function(generalLabel, ancillaryName, applyReplacement 
 	// on the character when this event runs.
 	local remainingAncillaries = getCharacterTitleAncillaries(general);
 
-	local nextAncillaryName = getAnciOfHightestLevel(remainingAncillaries);
+	local nextAncillaryName = getCharacterHighestLevelTitle(remainingAncillaries);
 
 	if (nextAncillaryName == null) {
 		p("No other title ancillaries remain on " +
@@ -328,14 +357,14 @@ removeTitleFromGeneral = function(generalLabel, ancillaryName, applyReplacement 
 };
 
 //pick highest anci that from ancis in passed argument
-getAnciOfHightestLevel = function(remainingAncillaries) {
+getCharacterHighestLevelTitle = function(remainingAncillaries) {
 	local defaultLevel = pers.DEFAULT_LEVEL;
 	local nextAncillaryName = null;
 	local highestLevelValue = null;
 	local returnHighestAnciName = null;
 
 	foreach(remainingAncillaryName in remainingAncillaries) {
-		// if anci same as current (old one ), skip
+
 
 
 
@@ -419,7 +448,7 @@ handlePromotion = function(event) {
 		}
 	}
 
-	local highest_anci = getAnciOfHightestLevel(titlesToRemove);
+	local highest_anci = getCharacterHighestLevelTitle(titlesToRemove);
 
 	if (highest_anci == null)
 		return;
@@ -427,6 +456,42 @@ handlePromotion = function(event) {
 	removeTitleFromGeneral(general, highest_anci);
 };
 
+handleDegradation = function(event) {
+	local general = event.characterRecord;
+
+	if (general == null) {
+		p("Promotion event has no character record.");
+		return;
+	}
+
+	if (!([PERSISTENT_ROOT] in::persistent)) {
+		p("Persistent table not initalized. Returning");
+		return;
+	}
+
+	local characterTitles = getCharacterTitleAncillaries(general);
+
+	if(characterTitles.len() == 0)
+		return;
+
+	local anci = getCharacterHighestLevelTitle(characterTitles);
+
+	local ignoreMode = get(pers.anciIgnore, anci);
+
+	if(ignoreMode != null && ignoreMode == AncillaryIgnoreModeEnum.Default)
+		return;
+
+	local count = null;
+	if(ignoreMode == null || ignoreMode == AncillaryIgnoreModeEnum.NoIgnore){
+		local anciNameCounts = get(pers.titleHolderCounts, general.displayFirstName);
+
+		//cuz general has such ancillary in the first place, assume his name count exist in table (unsafe, could make your PC explode)
+		count = getAliveGeneralCount(general, anci);
+	}
+
+	applyTitleToGeneral(general, anci, count, ignoreMode);
+
+}
 
 setCharacterLabel = function(character) {
 	local seq = pers.label_sequence;
@@ -513,3 +578,15 @@ appendAndGetCount = function(general, ancillaryName, isNoCount = false) {
 
 	return returnCount;
 };
+
+
+getAliveGeneralCount = function (general, anciKey) {
+	local aliveTrack = pers.aliveTitleHolderTrack;
+	local item = null;
+	local ancisTable = get(aliveTrack, general.lable);
+
+	if(ancisTable != null){
+		item = get(ancisTable, anciKey);
+	}
+	return item;
+}

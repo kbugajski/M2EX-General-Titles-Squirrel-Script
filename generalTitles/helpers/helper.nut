@@ -9,6 +9,12 @@ function p(msg) {
 	}
 }
 
+function getNullable(table, key){
+	local item = null;
+	if(key in table)
+		item = table[key];
+	return item;
+}
 
 function getRomanicNumber(num) {
 	local rules = [
@@ -76,6 +82,7 @@ function stringChopFromRightTillChar(str, char) {
 
 return {
 	p = p,
+	getNullable = getNullable,
 	debugMode = debugMode,
 	stringChopByLeft = stringChopByLeft,
 	getRomanicNumber = getRomanicNumber,
