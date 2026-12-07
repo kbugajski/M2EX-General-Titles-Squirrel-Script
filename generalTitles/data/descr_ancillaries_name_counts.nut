@@ -23,6 +23,9 @@ local data = {
 		//    ["Bohemund"] = 18,
 		// 	  ["Reynald"] = 1,
 		// },
+		["tripoli"] = {
+			["Raymond"] = 3
+		}
 	}
 
 

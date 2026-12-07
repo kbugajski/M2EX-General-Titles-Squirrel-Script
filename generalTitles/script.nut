@@ -1,11 +1,23 @@
+enum AncillaryIgnoreModeEnum {
+	NoIgnore, // dont ignore, used as default ignore argument value in function, that applies title to general (important)
+	Default, // ignore, dont apply title to general at all
+	NoCount // ignore, dont add romanic count suffix, but still add title prefix to character name
+}
+
 local helpers = require("generalTitles/helpers/helper");
 
 // descr files load
-local anciIgnore = require("generalTitles/data/descr_ignore_ancillaries");
-local anciTypes = require("generalTitles/data/descr_ancillary_types");
-local anciLevels = require("generalTitles/data/descr_ancillaries_levels");
-local anciCounts = require("generalTitles/data/descr_ancillaries_name_counts");
-local anciOverrides = require("generalTitles/data/descr_ancillaries_displayName_overrides");
+local f_anciIgnore = require("generalTitles/data/descr_ignore_ancillaries");
+local f_anciTypes = require("generalTitles/data/descr_ancillary_types");
+local f_anciLevels = require("generalTitles/data/descr_ancillaries_levels");
+local f_anciCounts = require("generalTitles/data/descr_ancillaries_name_counts");
+local f_anciOverrides = require("generalTitles/data/descr_ancillaries_displayName_overrides");
+
+local d_anciIgnore = f_anciIgnore.data;
+local d_anciTypes = f_anciTypes.data;
+local d_anciLevels = f_anciLevels.data;
+local d_anciCounts = f_anciCounts.data;
+local d_anciOverrides = f_anciOverrides.data;
 
 //helpers setup
 local p = helpers.p;
@@ -17,7 +29,7 @@ local getRomanicNumber = helpers.getRomanicNumber;
 
 // Persistent data keys
 const PERSISTENT_ROOT = "genTitles";
-local persist = ::persistent[PERSISTENT_ROOT];
+local pers;
 
 // label sequence perfix
 const labelPerfix = "genTitles_seq_";
@@ -33,316 +45,6 @@ local handlePromotion;
 local appendAndGetCount;
 local setCharacterLabel;
 local getAnciOfHightestLevel;
-
-
-// --------------------------------------------------------
-// INITIALIZATION
-
-scriptInit = function() {
-	p("Initializing persistent data.");
-
-	if (!(PERSISTENT_ROOT in ::persistent)) {
-		::persistent[PERSISTENT_ROOT] <- {
-			//constants
-			DEFAULT_LEVEL = anciLevels.DEFAULT_TITLE_LEVEL
-
-			//variables
-			label_sequence = 0,
-
-			//runtime tables
-			currentTitleHolders = {},
-			titleHolderCounts = {},
-			aliveTitleHolderTrack = {},
-
-			//descr data tables (constant)
-			anciIgnore = anciIgnore.data,
-			anciLevels = anciLevels.data,
-			anciTypes = anciTypes.data,
-			anciCounts = anciCounts.data,
-			anciOverrides = anciOverrides.data
-		};
-	}
-	p("Persistent data initialized.");
-};
-
-
-// --------------------------------------------------------
-// CHARACTER / ANCILLARY HELPERS
-
-getCharacterTitleAncillaries = function(general) {
-	local result = [];
-
-	if (general == null) {
-		return result;
-	}
-
-	for (local i = 0; i < general.ancillaryCount; i += 1) {
-		local ancillary = general.getAncillary(i);
-
-		local isType = persist.anciTypes[ancillary.type];
-		if (isType != null) {
-			result.append(ancillary.name);
-		}
-	}
-
-	return result;
-};
-
-
-getCharacterTitleAncillaryCount = function(general) {
-	return getCharacterTitleAncillaries(general).len();
-};
-
-
-// --------------------------------------------------------
-// TITLE NAME HELPERS
-
-applyTitleToGeneral = function(general, ancillaryName, count, IgnoreEnum = AncillaryIgnoreModeEnum.NoIgnore) {
-	if (general == null) {
-		p("General is null.Returnig");
-		return;
-	}
-
-	if (IgnoreEnum == AncillaryIgnoreModeEnum.Default) {
-		p("IngoreEnum is Default. Returning.")
-		return;
-	}
-
-	local ancillary = ::vnv.ancillary(ancillaryName);
-
-
-	local romanCount = null;
-
-	if (IgnoreEnum != AncillaryIgnoreModeEnum.NoCount) {
-		p("Ignore is not NoCount")
-		romanCount = getRomanicNumber(count);
-	}
-
-	general.shortName = ancillary.displayName + " " +
-		general.displayName;
-
-	if (romanCount != null) {
-		p("Roman count is " + romanCount);
-		general.shortName += " " + romanCount;
-	}
-
-	p("Applied title '" + ancillary.displayName +
-		"' to " + general.displayName +
-		". New short name: " + general.shortName);
-};
-
-
-removeTitleFromGeneral = function(general, ancillaryName) {
-	if (general == null) {
-		p("Cannot remove title: character record is null.");
-		return;
-	}
-
-	if (general.isAlive == false) {
-		p("Cannot remove title from dead general '" +
-			general.displayName + "'.");
-		return;
-	}
-
-
-	local ancillary = ::vnv.ancillary(ancillaryName);
-	local overrided = ::persist.anciOverrides[ancillary.name];
-	local titleDisplayName = overrided != null ? overrided : ancillary.displayName
-	local ignore = persist.anciIgnore[ancillary.name];
-	local isNoCount = ignore == null || ignore != AncillaryIgnoreModeEnum.NoCount ? false : true;
-
-	p("Removing title '" + titleDisplayName +
-		"' from " + general.displayName + ".");
-
-	// Remove the title prefix and its Roman numeral suffix if exists.
-	// These helpers are retained from the original implementation.
-	general.shortName = stringChopByLeft(
-		general.displayFirstName,
-		titleDisplayName.len() + 1
-	);
-
-	// if NoCount mode is off, chop off roman counr suffix
-	if (!isNoCount) {
-		general.shortName = stringChopFromRightTillChar(
-			general.displayFirstName,
-			' '
-		);
-	}
-
-
-	// If the character has another title ancillary, display that title.
-	// Exclude the title being removed: the ancillary may still be present
-	// on the character when this event runs.
-	local remainingAncillaries = getCharacterTitleAncillaries(general);
-
-	local nextAncillaryName = getAnciOfHightestLevel(remainingAncillaries);
-
-	if (nextAncillaryName == null) {
-		p("No other title ancillaries remain on " +
-			general.displayName + ".");
-		return;
-	}
-
-	local count = appendAndGetCount(general, nextAncillaryName);
-	applyTitleToGeneral(general, nextAncillaryName, isNoCount);
-};
-
-//pick highest anci that from ancis in passed argument
-getAnciOfHightestLevel = function(currentAnciName, remainingAncillaries) {
-	local defaultLevel = persist.DEFAULT_LEVEL;
-	local nextAncillaryName = null;
-	local highestLevelValue = null;
-	local returnHighestAnciName = null;
-
-	foreach(remainingAncillaryName in remainingAncillaries) {
-		// if anci same as current (old one ), skip
-		if (remainingAncillaryName == currentAnciName)
-			continue;
-
-		local currAnciLevel = ::persist.anciLevels[remainingAncillaryName];
-		currAnciLevel = currAnciLevel != null ? currAnciLevel : defaultLevel;
-
-		if (highestLevelValue == null) {
-			highestLevelValue = currAnciLevel;
-			returnHighestAnciName = remainingAncillaryName;
-		}
-
-		if (currAnciLevel > highestLevelValue) {
-			returnHighestAnciName = remainingAncillaryName;
-			highestLevelValue = currAnciLevel;
-
-		}
-	}
-	return returnHighestAnciName;
-}
-
-// --------------------------------------------------------
-// TITLE HOLDER MANAGEMENT
-
-transferTitleToGeneral = function(ancillaryName, newHolder) {
-	local currentHolders = ::persistent.genTitles.currentTitleHolders;
-
-	//check if newHolder has a label
-	if (newHolder.label == null || newHolder.label == "") {
-
-	}
-
-	if (ancillaryName in currentHolders) {
-		local previousHolderLabel = currentHolders[ancillaryName];
-
-		if (previousHolderLabel == newHolder.label) {
-			p("Character already holds title '" + ancillaryName + "'.");
-			return;
-		}
-
-		p("Transferring title '" + ancillaryName +
-			"' to " + newHolder.displayName + ".");
-
-		removeTitleFromGeneral(previousHolderLabel, ancillaryName);
-		currentHolders[ancillaryName] = newHolder.label;
-		return;
-	}
-
-	p("Registering first holder of title '" + ancillaryName + "'.");
-	currentHolders[ancillaryName] <- newHolder.label;
-};
-
-
-handlePromotion = function(event) {
-	local general = event.characterRecord;
-
-	if (general == null) {
-		p("Promotion event has no character record.");
-		return;
-	}
-
-	local currentHolders = ::persistent.genTitles.currentTitleHolders;
-
-	// Do not modify a table while iterating over it. Collect the keys first.
-	local titlesToRemove = [];
-
-	foreach(ancillaryName, holder in currentHolders) {
-		if (holder == general.label) {
-			titlesToRemove.append(ancillaryName);
-		}
-	}
-
-	foreach(ancillaryName in titlesToRemove) {
-		p("General '" + general.displayName +
-			"' is no longer eligible to hold title '" +
-			ancillaryName + "'.");
-
-		removeTitleFromGeneral(general, ancillaryName);
-		currentHolders.remove(ancillaryName);
-	}
-};
-
-
-setCharacterLabel = function(character) {
-	local seq = persist.label_sequence;
-	character.label = labelPerfix + "_" + seq;
-	persist.label_sequence = seq + 1;
-	p("Character new label: " + character.label);
-}
-
-// --------------------------------------------------------
-// TITLE HOLDER NUMBERING
-
-appendAndGetCount = function(general, ancillaryName, isNoCount = false) {
-	local aliveTrack = persist.aliveTitleHolderTrack;
-	local titleCounts = persist.titleHolderCounts;
-
-	if (!(ancillaryName in aliveTrack)) {
-		aliveTrack[ancillaryName] <- {};
-	}
-
-	if (!(ancillaryName in titleCounts) && !isNoCount) {
-		titleCounts[ancillaryName] <- {};
-	}
-
-	local holdersForTitle = aliveTrack[ancillaryName];
-	local deadHolders = [];
-
-	// If this exact character has held the title before and is still alive,
-	// retain their previously assigned Roman numeral.
-	foreach(holder, count in holdersForTitle) {
-		if (holder == general.label) {
-			return count;
-		}
-
-		if (holder.isAlive == false) {
-			deadHolders.append(holder);
-		}
-	}
-
-	foreach(deadHolder in deadHolders) {
-		holdersForTitle.remove(deadHolder);
-	}
-
-	// Counts are grouped by the character's current short name.
-	local name = general.shortName;
-
-	if(isNoCount!){
-		local countsForTitle = titleCounts[ancillaryName];
-		local count = 1;
-
-	}
-
-	if (name in countsForTitle) {
-		countsForTitle[name] += 1;
-		count = countsForTitle[name];
-	} else {
-		countsForTitle[name] <- count;
-	}
-
-	holdersForTitle[general] <- count;
-
-	p("Assigned title count " + count +
-		" to " + general.displayName +
-		" for title '" + ancillaryName + "'.");
-
-	return count;
-};
 
 
 // --------------------------------------------------------
@@ -375,22 +77,49 @@ appendAndGetCount = function(general, ancillaryName, isNoCount = false) {
 
 	local ancillary = ::vnv.ancillary(event.acquiredAncillary);
 
-	if (ancillary.type != TITLE_ANCILLARY_TYPE) {
+	if (!(ancillary.type in pers["anciTypes"])) {
 		p("Acquired ancillary is not a title.");
 		return;
 	}
 
-	// This implementation expects a general to hold no more than one
-	// title ancillary at a time.
-	if (getCharacterTitleAncillaryCount(general) > 1) {
-		p("General already has another title ancillary.");
-		return;
+	local ancillaryIgnore = null;
+	if (ancillary.name in pers.anciIgnore) {
+		ancillaryIgnore = pers.anciIgnore[ancillary.name];
 	}
 
-	transferTitleToGeneral(ancillary.name, general);
+	local isNoCount = false;
+	if (ancillaryIgnore != null) {
+		if (ancillaryIgnore == AncillaryIgnoreModeEnum.Default)
+			return;
+		else if (ancillaryIgnore == AncillaryIgnoreModeEnum.NoCount)
+			isNoCount = true;
+	}
 
-	local count = appendAndGetCount(general, ancillary.name);
-	applyTitleToGeneral(general, ancillary.name, count);
+	local highestAnci = null
+	local generalTitles = getCharacterTitleAncillaries(general);
+	local titleCount = generalTitles.len();
+	if (titleCount > 1) {
+		highestAnci = getAnciOfHightestLevel(generalTitles);
+	} else {
+		highestAnci = ancillary.name;
+	}
+
+	p("Highest anci: " + highestAnci + ", acquired acni: " + ancillary.name);
+
+	local count = appendAndGetCount(general, ancillary.name, isNoCount)
+	p("Count: " + count);
+	p("Title count: " + titleCount);
+	if (highestAnci == ancillary.name) {
+		p("highestAnci == ancillary.name -> true");
+		if (titleCount > 1) {
+			local currentAttachedTilte = pers.displayedTitleOfgeneral[general.label];
+			removeTitleFromGeneral(general.label, currentAttachedTilte, false);
+		}
+		applyTitleToGeneral(general, ancillary.name, count, isNoCount);
+	}
+
+
+	transferTitleToGeneral(ancillary.name, general);
 });
 
 
@@ -404,3 +133,383 @@ appendAndGetCount = function(general, ancillaryName, isNoCount = false) {
 	p("BecomesFactionHeir event hit.");
 	handlePromotion(event);
 });
+
+// --------------------------------------------------------
+// INITIALIZATION
+
+scriptInit = function() {
+	p("Initializing persistent data.");
+
+	if (!(PERSISTENT_ROOT in ::persistent)) {
+		::persistent[PERSISTENT_ROOT] <- {
+			label_sequence = 0,
+			currentTitleHolders = {},
+			titleHolderCounts = d_anciCounts,
+			aliveTitleHolderTrack = {},
+			displayedTitleOfgeneral = {},
+			anciIgnore = d_anciIgnore,
+			anciLevels = d_anciLevels,
+			anciTypes = d_anciTypes,
+			anciOverrides = d_anciOverrides,
+			DEFAULT_LEVEL = f_anciLevels.DEFAULT_TITLE_LEVEL
+		};
+	}
+
+	pers = ::persistent[PERSISTENT_ROOT];
+
+	p("Persistent data initialized.");
+};
+
+
+// --------------------------------------------------------
+// CHARACTER / ANCILLARY HELPERS
+
+getCharacterTitleAncillaries = function(general) {
+	local result = [];
+
+	if (general == null) {
+		return result;
+	}
+
+	for (local i = 0; i < general.ancillaryCount; i += 1) {
+		local ancillary = general.getAncillary(i);
+
+		if (ancillary.type in pers.anciTypes) {
+			result.append(ancillary.name);
+		}
+	}
+
+	return result;
+};
+
+getCharacterTitleAncillaryCount = function(general) {
+	return getCharacterTitleAncillaries(general).len();
+};
+
+
+// --------------------------------------------------------
+// TITLE NAME HELPERS
+
+applyTitleToGeneral = function(general, ancillaryName, count, IgnoreEnum) {
+	if (general == null) {
+		p("General is null.Returnig");
+		return;
+	}
+
+	if (IgnoreEnum == AncillaryIgnoreModeEnum.Default) {
+		p("IngoreEnum is Default. Returning.")
+		return;
+	}
+
+	local ancillary = ::vnv.ancillary(ancillaryName);
+
+
+	local romanCount = null;
+
+	if (IgnoreEnum != AncillaryIgnoreModeEnum.NoCount) {
+		p("Ignore is not NoCount")
+		romanCount = getRomanicNumber(count);
+	}
+
+	if (general.label == null || general.label == "")
+		setCharacterLabel(general);
+
+	if (!(general.label in pers.displayedTitleOfgeneral)) {
+		pers.displayedTitleOfgeneral[general.label] <- ancillary.name;
+	} else {
+		pers.displayedTitleOfgeneral[general.label] = ancillary.name;
+	}
+	p("Changed displayedTitleOfGeneral key '" + general.label + "' with value: " + ancillary.name);
+
+	local title_str = ancillary.displayName;
+	if(ancillary.name in pers.anciOverrides){
+		title_str = pers.anciOverrides[ancillary.name];
+	}
+
+	general.shortName = title_str + " " +
+		general.displayFirstName;
+
+	if (romanCount != null) {
+		p("Roman count is " + romanCount);
+		general.shortName += " " + romanCount;
+	}
+
+	p("Applied title '" + title_str +
+		"' to " + general.displayName +
+		". New short name: " + general.shortName);
+};
+
+
+removeTitleFromGeneral = function(generalLabel, ancillaryName, applyReplacement = false) {
+	if (generalLabel == null || generalLabel == "") {
+		p("Cannot remove title - generalLabel is null or empty.");
+		return;
+	}
+
+	local c = ::game.campaign();
+	local general = c.findCharacterByLabel(generalLabel);
+
+	if (general == null) {
+		p("General is null. Returning.");
+		return
+	}
+
+	if (general.isAlive == false) {
+		p("Cannot remove title from dead general '" +
+			general.displayName + "'.");
+		return;
+	}
+
+	local ancillary = ::vnv.ancillary(ancillaryName);
+
+	local currDisplatedTitle = null;
+	if (general.label in pers.displayedTitleOfgeneral) {
+		currDisplatedTitle = pers.displayedTitleOfgeneral[general.label];
+	}
+
+	if (currDisplatedTitle != ancillary.name) {
+		p("Current displayed title for general with label: " + general.label + " does not have this anci: " + ancillary.name + ",but this: " + currDisplatedTitle);
+		return;
+	}
+
+
+	local overrided = null;
+	if (ancillary.name in pers.anciOverrides) {
+		overrided = pers.anciOverrides[ancillary.name];
+	}
+
+	local titleDisplayName = overrided != null ? overrided : ancillary.displayName
+
+	local ignore = null;
+	if (ancillary.name in pers.anciIgnore) {
+		ignore = pers.anciIgnore[ancillary.name];
+	}
+
+	local isNoCount = ignore == null || ignore != AncillaryIgnoreModeEnum.NoCount ? false : true;
+
+	p("Removing title '" + titleDisplayName +
+		"' from " + general.displayName + ".");
+
+	// Remove the title prefix and its Roman numeral suffix if exists.
+	// These helpers are retained from the original implementation.
+	general.shortName = stringChopByLeft(
+		general.displayFirstName,
+		titleDisplayName.len() + 1
+	);
+
+	// if NoCount mode is off, chop off roman counr suffix
+	if (!isNoCount) {
+		general.shortName = stringChopFromRightTillChar(
+			general.displayFirstName,
+			' '
+		);
+	}
+
+
+	if(!applyReplacement){
+		p("Replacement skipped.");
+		return;
+	}
+	// If the character has another title ancillary, display that title.
+	// Exclude the title being removed: the ancillary may still be present
+	// on the character when this event runs.
+	local remainingAncillaries = getCharacterTitleAncillaries(general);
+
+	local nextAncillaryName = getAnciOfHightestLevel(remainingAncillaries);
+
+	if (nextAncillaryName == null) {
+		p("No other title ancillaries remain on " +
+			general.displayName + ".");
+		return;
+	}
+
+	local count = appendAndGetCount(general, nextAncillaryName);
+	applyTitleToGeneral(general, nextAncillaryName, count, isNoCount);
+};
+
+//pick highest anci that from ancis in passed argument
+getAnciOfHightestLevel = function(remainingAncillaries) {
+	local defaultLevel = pers.DEFAULT_LEVEL;
+	local nextAncillaryName = null;
+	local highestLevelValue = null;
+	local returnHighestAnciName = null;
+
+	foreach(remainingAncillaryName in remainingAncillaries) {
+		// if anci same as current (old one ), skip
+
+
+
+		local currAnciLevel = null;
+
+		if (remainingAncillaryName in pers.anciLevels) {
+			currAnciLevel = pers.anciLevels[remainingAncillaryName];
+		}
+
+		currAnciLevel = currAnciLevel != null ? currAnciLevel : defaultLevel;
+
+		if (highestLevelValue == null) {
+			highestLevelValue = currAnciLevel;
+			returnHighestAnciName = remainingAncillaryName;
+		}
+
+		if (currAnciLevel > highestLevelValue) {
+			returnHighestAnciName = remainingAncillaryName;
+			highestLevelValue = currAnciLevel;
+
+		}
+	}
+	return returnHighestAnciName;
+}
+
+// --------------------------------------------------------
+// TITLE HOLDER MANAGEMENT
+
+transferTitleToGeneral = function(ancillaryName, newHolder) {
+	p("TransferTitleTogerner hit")
+	local currentHolders = pers.currentTitleHolders;
+
+	//check if newHolder has a label
+	if (newHolder.label == null || newHolder.label == "") {
+		setCharacterLabel(newHolder);
+	}
+
+	if (ancillaryName in currentHolders) {
+		local previousHolderLabel = currentHolders[ancillaryName];
+		p("Previous holder label:" + previousHolderLabel)
+
+		if (previousHolderLabel == newHolder.label) {
+			p("Character already holds title '" + ancillaryName + "'.");
+			return;
+		}
+
+		p("Transferring title '" + ancillaryName +
+			"' to " + newHolder.displayName + ".");
+
+		if (pers.displayedTitleOfgeneral[previousHolderLabel] == ancillaryName)
+			removeTitleFromGeneral(previousHolderLabel, ancillaryName, true);
+		currentHolders[ancillaryName] = newHolder.label;
+		return;
+	}
+
+	p("Registering first holder of title '" + ancillaryName + "'.");
+	currentHolders[ancillaryName] <- newHolder.label;
+};
+
+
+handlePromotion = function(event) {
+	local general = event.characterRecord;
+
+	if (general == null) {
+		p("Promotion event has no character record.");
+		return;
+	}
+
+	if (!([PERSISTENT_ROOT] in::persistent)) {
+		p("Persistent table not initalized. Returning");
+		return;
+	}
+	local currentHolders = pers.currentTitleHolders;
+
+	// Do not modify a table while iterating over it. Collect the keys first.
+	local titlesToRemove = [];
+
+	foreach(ancillaryName, holder in currentHolders) {
+		if (holder == general.label) {
+			titlesToRemove.append(ancillaryName);
+		}
+	}
+
+	local highest_anci = getAnciOfHightestLevel(titlesToRemove);
+
+	if (highest_anci == null)
+		return;
+
+	removeTitleFromGeneral(general, highest_anci);
+};
+
+
+setCharacterLabel = function(character) {
+	local seq = pers.label_sequence;
+	character.label = labelPerfix + "_" + seq;
+	pers.label_sequence = seq + 1;
+	p("Character new label: " + character.label);
+}
+
+// --------------------------------------------------------
+// TITLE HOLDER NUMBERING
+
+appendAndGetCount = function(general, ancillaryName, isNoCount = false) {
+
+	local aliveTrack = pers.aliveTitleHolderTrack;
+	local titleCounts = pers.titleHolderCounts;
+
+	if (!(ancillaryName in aliveTrack)) {
+		aliveTrack[ancillaryName] <- {};
+	}
+
+	if (!(ancillaryName in titleCounts) && !isNoCount) {
+		titleCounts[ancillaryName] <- {};
+	}
+
+	local holdersForTitle = aliveTrack[ancillaryName];
+	local deadHolders = [];
+	local returnCount = null;
+
+	local c = ::game.campaign();
+
+
+	// If this exact character has held the title before and is still alive,
+	// retain their previously assigned Roman numeral.
+	p("Holders for title " + ancillaryName + "walkthrough");
+	p("General label: " + general.label);
+	foreach(holder, count in holdersForTitle) {
+		p("Holder: " + holder + ", count: " + count);
+		if (holder == general.label) {
+
+			returnCount = count;
+			continue;
+		}
+
+		local characterByLabel = c.findCharacterByLabel(holder);
+
+		if (characterByLabel == null) {
+			p("General is null. Returning.");
+		} else if (characterByLabel.isAlive == false) {
+			deadHolders.append(holder);
+		}
+	}
+
+	foreach(deadHolder in deadHolders) {
+		p("Removeing dead holder: " + deadHolder);
+		holdersForTitle.$rawdelete(deadHolder);
+	}
+
+	//if returnCount is not null, return it
+	if (returnCount != null)
+		return returnCount;
+	else
+		returnCount = 1;
+
+	// Counts are grouped by the character's current short name.
+	local name = general.displayFirstName;
+	p("General displayname: " + name);
+	if (!isNoCount) {
+		local countsForTitle = titleCounts[ancillaryName];
+		if (name in countsForTitle) {
+			p("Name '" + name + "' found, oldCount:" + countsForTitle[name]);
+			countsForTitle[name] += 1;
+			returnCount = countsForTitle[name];
+			p("New count: " + returnCount);
+		} else {
+			countsForTitle[name] <- returnCount;
+		}
+	}
+
+	holdersForTitle[general.label] <- returnCount;
+
+	p("Assigned title count " + returnCount +
+		" to " + general.displayName +
+		" for title '" + ancillaryName + "'.");
+
+	return returnCount;
+};

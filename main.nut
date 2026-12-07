@@ -25,7 +25,7 @@ local function loadMods() {
 }
 
 
-require("generalTitles/script")
+require("generalTitles/script");
 //loadMods()
 ::events.on("campaignMapLoaded", @(...) loadMods())
 ::events.on("battleTick", @(...) loadMods())

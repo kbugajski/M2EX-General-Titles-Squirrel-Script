@@ -12,6 +12,9 @@ local data = {
 	//EXAMPLES:
 	//(in this example: ancillary d. name: "Hospitaller Grandmaster", character d. name "Grandmaster Roger II ...")
 	//["dearmad_hospitaller_grandmaster"] = "Grandmaster",
+	["templar_grandmaster"] = "Grandmaster",
+	["hospitaller_marshal"] = "Marshall",
+	["hospitaller_grandmaster"] = "Grandmaster",
 }
 
 //=====================================================================================

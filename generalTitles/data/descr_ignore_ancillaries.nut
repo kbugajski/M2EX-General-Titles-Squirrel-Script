@@ -1,8 +1,8 @@
-enum AncillaryIgnoreModeEnum{
-	NoIgnore, // dont ignore, used as default ignore argument value in function, that applies title to general (important)
-	Default, // ignore, dont apply title to general at all
-	NoCount // ignore, dont add romanic count suffix, but still add title prefix to character name
-}
+// enum AncillaryIgnoreModeEnum{
+// 	NoIgnore, // dont ignore, used as default ignore argument value in function, that applies title to general (important)
+// 	Default, // ignore, dont apply title to general at all
+// 	NoCount // ignore, dont add romanic count suffix, but still add title prefix to character name
+// }
 
 //=====================================================================================
 
@@ -19,7 +19,6 @@ local data = {
 
 //=====================================================================================
 
-return
-{
+return{
 	data = data
 }

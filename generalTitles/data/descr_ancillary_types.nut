@@ -9,8 +9,9 @@ local data = {
 
 	//EXAMPLES:
 	//["dearmad_her"] = 1,
-	//["title"] = 1
-	["dearmad_her"] = 1
+	["special_title"] = 1,
+	["dearmad_her"] = 1,
+	["Heraldry"] = 1
 }
 
 
