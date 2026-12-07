@@ -5,11 +5,11 @@
 // LIKE IN 'data/text/names.txt' FILE (not as in keys from in data/descr_names.txt)
 
 // Note - this is a record/ history of title, so setting initial value to specifc name, e.g.: ["Henry"] = 4,
-// will result (in-game) that characher ' Henry', on getting such title, would become 'Duke of Something Henry V'
+// will result (in-game) that characher ' Henry', on getting such title, would become, for example 'Duke of Something Henry V'
 
 local data = {
 		//TEMPLATE:
-		// ["{ancillary_name}"] = {
+		// ["{ancillary_key}"] = {
 		//   ["{firstName1}"] = {number},
 		//   ["{firstName2}"] = {number}
 		// },

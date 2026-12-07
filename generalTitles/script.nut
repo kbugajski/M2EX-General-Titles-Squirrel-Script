@@ -5,6 +5,7 @@ local anciIgnore = require("generalTitles/data/descr_ignore_ancillaries");
 local anciTypes = require("generalTitles/data/descr_ancillary_types");
 local anciLevels = require("generalTitles/data/descr_ancillaries_levels");
 local anciCounts = require("generalTitles/data/descr_ancillaries_name_counts");
+local anciOverrides = require("generalTitles/data/descr_ancillaries_displayName_overrides");
 
 //helpers setup
 local p = helpers.p;
@@ -31,6 +32,7 @@ local removeTitleFromGeneral;
 local handlePromotion;
 local appendAndGetCount;
 local setCharacterLabel;
+local getAnciOfHightestLevel;
 
 
 // --------------------------------------------------------
@@ -57,8 +59,8 @@ scriptInit = function() {
 			anciLevels = anciLevels.data,
 			anciTypes = anciTypes.data,
 			anciCounts = anciCounts.data,
+			anciOverrides = anciOverrides.data
 		};
-	return;
 	}
 	p("Persistent data initialized.");
 };
@@ -77,7 +79,8 @@ getCharacterTitleAncillaries = function(general) {
 	for (local i = 0; i < general.ancillaryCount; i += 1) {
 		local ancillary = general.getAncillary(i);
 
-		if (ancillary.type == TITLE_ANCILLARY_TYPE) {
+		local isType = persist.anciTypes[ancillary.type];
+		if (isType != null) {
 			result.append(ancillary.name);
 		}
 	}
@@ -94,16 +97,34 @@ getCharacterTitleAncillaryCount = function(general) {
 // --------------------------------------------------------
 // TITLE NAME HELPERS
 
-applyTitleToGeneral = function(general, ancillaryName, count) {
+applyTitleToGeneral = function(general, ancillaryName, count, IgnoreEnum = AncillaryIgnoreModeEnum.NoIgnore) {
 	if (general == null) {
+		p("General is null.Returnig");
+		return;
+	}
+
+	if (IgnoreEnum == AncillaryIgnoreModeEnum.Default) {
+		p("IngoreEnum is Default. Returning.")
 		return;
 	}
 
 	local ancillary = ::vnv.ancillary(ancillaryName);
-	local romanCount = getRomanicNumber(count);
+
+
+	local romanCount = null;
+
+	if (IgnoreEnum != AncillaryIgnoreModeEnum.NoCount) {
+		p("Ignore is not NoCount")
+		romanCount = getRomanicNumber(count);
+	}
 
 	general.shortName = ancillary.displayName + " " +
-		general.shortName + " " + romanCount;
+		general.displayName;
+
+	if (romanCount != null) {
+		p("Roman count is " + romanCount);
+		general.shortName += " " + romanCount;
+	}
 
 	p("Applied title '" + ancillary.displayName +
 		"' to " + general.displayName +
@@ -123,35 +144,38 @@ removeTitleFromGeneral = function(general, ancillaryName) {
 		return;
 	}
 
+
 	local ancillary = ::vnv.ancillary(ancillaryName);
-	local titleDisplayName = ancillary.displayName;
+	local overrided = ::persist.anciOverrides[ancillary.name];
+	local titleDisplayName = overrided != null ? overrided : ancillary.displayName
+	local ignore = persist.anciIgnore[ancillary.name];
+	local isNoCount = ignore == null || ignore != AncillaryIgnoreModeEnum.NoCount ? false : true;
 
 	p("Removing title '" + titleDisplayName +
 		"' from " + general.displayName + ".");
 
-	// Remove the title prefix and its Roman numeral suffix.
+	// Remove the title prefix and its Roman numeral suffix if exists.
 	// These helpers are retained from the original implementation.
 	general.shortName = stringChopByLeft(
-		general.shortName,
+		general.displayFirstName,
 		titleDisplayName.len() + 1
 	);
-	general.shortName = stringChopFromRightTillChar(
-		general.shortName,
-		' '
-	);
+
+	// if NoCount mode is off, chop off roman counr suffix
+	if (!isNoCount) {
+		general.shortName = stringChopFromRightTillChar(
+			general.displayFirstName,
+			' '
+		);
+	}
+
 
 	// If the character has another title ancillary, display that title.
 	// Exclude the title being removed: the ancillary may still be present
 	// on the character when this event runs.
 	local remainingAncillaries = getCharacterTitleAncillaries(general);
-	local nextAncillaryName = null;
 
-	foreach (remainingAncillaryName in remainingAncillaries) {
-		if (remainingAncillaryName != ancillaryName) {
-			nextAncillaryName = remainingAncillaryName;
-			break;
-		}
-	}
+	local nextAncillaryName = getAnciOfHightestLevel(remainingAncillaries);
 
 	if (nextAncillaryName == null) {
 		p("No other title ancillaries remain on " +
@@ -160,19 +184,46 @@ removeTitleFromGeneral = function(general, ancillaryName) {
 	}
 
 	local count = appendAndGetCount(general, nextAncillaryName);
-	applyTitleToGeneral(general, nextAncillaryName, count);
+	applyTitleToGeneral(general, nextAncillaryName, isNoCount);
 };
 
+//pick highest anci that from ancis in passed argument
+getAnciOfHightestLevel = function(currentAnciName, remainingAncillaries) {
+	local defaultLevel = persist.DEFAULT_LEVEL;
+	local nextAncillaryName = null;
+	local highestLevelValue = null;
+	local returnHighestAnciName = null;
+
+	foreach(remainingAncillaryName in remainingAncillaries) {
+		// if anci same as current (old one ), skip
+		if (remainingAncillaryName == currentAnciName)
+			continue;
+
+		local currAnciLevel = ::persist.anciLevels[remainingAncillaryName];
+		currAnciLevel = currAnciLevel != null ? currAnciLevel : defaultLevel;
+
+		if (highestLevelValue == null) {
+			highestLevelValue = currAnciLevel;
+			returnHighestAnciName = remainingAncillaryName;
+		}
+
+		if (currAnciLevel > highestLevelValue) {
+			returnHighestAnciName = remainingAncillaryName;
+			highestLevelValue = currAnciLevel;
+
+		}
+	}
+	return returnHighestAnciName;
+}
 
 // --------------------------------------------------------
 // TITLE HOLDER MANAGEMENT
 
 transferTitleToGeneral = function(ancillaryName, newHolder) {
-	local currentHolders =
-		::persistent.genTitles.currentTitleHolders;
+	local currentHolders = ::persistent.genTitles.currentTitleHolders;
 
 	//check if newHolder has a label
-	if (newHolder.label == null || newHolder.label == ""){
+	if (newHolder.label == null || newHolder.label == "") {
 
 	}
 
@@ -205,19 +256,18 @@ handlePromotion = function(event) {
 		return;
 	}
 
-	local currentHolders =
-		::persistent.genTitles.currentTitleHolders;
+	local currentHolders = ::persistent.genTitles.currentTitleHolders;
 
 	// Do not modify a table while iterating over it. Collect the keys first.
 	local titlesToRemove = [];
 
-	foreach (ancillaryName, holder in currentHolders) {
+	foreach(ancillaryName, holder in currentHolders) {
 		if (holder == general.label) {
 			titlesToRemove.append(ancillaryName);
 		}
 	}
 
-	foreach (ancillaryName in titlesToRemove) {
+	foreach(ancillaryName in titlesToRemove) {
 		p("General '" + general.displayName +
 			"' is no longer eligible to hold title '" +
 			ancillaryName + "'.");
@@ -238,17 +288,15 @@ setCharacterLabel = function(character) {
 // --------------------------------------------------------
 // TITLE HOLDER NUMBERING
 
-appendAndGetCount = function(general, ancillaryName) {
-	local aliveTrack =
-		::persistent.genTitles.aliveTitleHolderTrack;
-	local titleCounts =
-		::persistent.genTitles.titleHolderCounts;
+appendAndGetCount = function(general, ancillaryName, isNoCount = false) {
+	local aliveTrack = persist.aliveTitleHolderTrack;
+	local titleCounts = persist.titleHolderCounts;
 
 	if (!(ancillaryName in aliveTrack)) {
 		aliveTrack[ancillaryName] <- {};
 	}
 
-	if (!(ancillaryName in titleCounts)) {
+	if (!(ancillaryName in titleCounts) && !isNoCount) {
 		titleCounts[ancillaryName] <- {};
 	}
 
@@ -257,8 +305,8 @@ appendAndGetCount = function(general, ancillaryName) {
 
 	// If this exact character has held the title before and is still alive,
 	// retain their previously assigned Roman numeral.
-	foreach (holder, count in holdersForTitle) {
-		if (holder == general) {
+	foreach(holder, count in holdersForTitle) {
+		if (holder == general.label) {
 			return count;
 		}
 
@@ -267,20 +315,23 @@ appendAndGetCount = function(general, ancillaryName) {
 		}
 	}
 
-	foreach (deadHolder in deadHolders) {
+	foreach(deadHolder in deadHolders) {
 		holdersForTitle.remove(deadHolder);
 	}
 
 	// Counts are grouped by the character's current short name.
 	local name = general.shortName;
-	local countsForTitle = titleCounts[ancillaryName];
-	local count = 1;
+
+	if(isNoCount!){
+		local countsForTitle = titleCounts[ancillaryName];
+		local count = 1;
+
+	}
 
 	if (name in countsForTitle) {
 		countsForTitle[name] += 1;
 		count = countsForTitle[name];
-	}
-	else {
+	} else {
 		countsForTitle[name] <- count;
 	}
 

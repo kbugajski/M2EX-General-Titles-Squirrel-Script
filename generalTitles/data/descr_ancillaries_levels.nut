@@ -30,7 +30,7 @@ local data = {
 	//["{ancillary_key}"] = {TITLE_LEVEL},
 
 	//EXAMPLES:
-	//["dearmad_hre"] = HIGHEST_LEVEL,
+	//["dearmad_holy_roman_emperor"] = HIGHEST_LEVEL,
 	//["dearmad_antioch"] = UPPER_LEVEL
 }
 
