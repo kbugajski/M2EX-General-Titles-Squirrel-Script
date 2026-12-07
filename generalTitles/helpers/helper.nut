@@ -41,6 +41,7 @@ function getRomanicNumber(num) {
 	return result;
 }
 
+
 function stringChopByLeft(str, numChars) {
 	if (numChars <= 0) return str;
 	if (numChars >= str.len()) return "";

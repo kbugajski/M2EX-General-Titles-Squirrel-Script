@@ -15,11 +15,11 @@ local getRomanicNumber = helpers.getRomanicNumber;
 //local TITLE_ANCILLARY_TYPE = "dearmad_her";
 
 // Persistent data keys
-local PERSISTENT_ROOT = "genTitles";
+const PERSISTENT_ROOT = "genTitles";
 local persist = ::persistent[PERSISTENT_ROOT];
 
 // label sequence perfix
-local labelPerfix = "genTitles_seq_";
+const labelPerfix = "genTitles_seq_";
 
 // Forward declarations
 local scriptInit;
@@ -52,17 +52,14 @@ scriptInit = function() {
 			titleHolderCounts = {},
 			aliveTitleHolderTrack = {},
 
-			//descr tables (constant)
+			//descr data tables (constant)
 			anciIgnore = anciIgnore.data,
 			anciLevels = anciLevels.data,
 			anciTypes = anciTypes.data,
 			anciCounts = anciCounts.data,
-
 		};
 	return;
 	}
-
-
 	p("Persistent data initialized.");
 };
 
