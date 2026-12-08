@@ -1,3 +1,5 @@
+from "api.d.nut" import *
+
 enum AncillaryIgnoreModeEnum {
 	NoIgnore = 0, // dont ignore, used as default ignore argument value in function, that applies title to general (important)
 	Default = 1, // ignore, dont apply title to general at all
@@ -50,6 +52,7 @@ local getCharacterHighestLevelTitle;
 local getAliveGeneralCount;
 
 
+
 // --------------------------------------------------------
 // EVENTS
 
@@ -94,7 +97,7 @@ local getAliveGeneralCount;
 		setCharacterLabel(general);
 
 	local isNoCount = false;
-	p("AncillaryIgnore value: " + ancillaryIgnore);
+	p($"AncillaryIgnore value: {ancillaryIgnore}");
 	if (ancillaryIgnore != null) {
 		if (ancillaryIgnore == AncillaryIgnoreModeEnum.Default)
 			return;
@@ -113,15 +116,15 @@ local getAliveGeneralCount;
 		highestAnci = ancillary.name;
 	}
 
-	p("Highest anci: " + highestAnci + ", acquired acni: " + ancillary.name);
+	p($"Highest anci: {highestAnci}, acquired acni: {ancillary.name}");
 
 	local count = null;
 	if (isNoCount == false){
 		count = appendAndGetCount(general, ancillary.name, isNoCount)
 	}
 
-	p("Count: " + count);
-	p("Title count: " + titleCount);
+	p($"Count: {count}");
+	p($"Title count: {titleCount}");
 	if (highestAnci == ancillary.name) {
 		p("highestAnci == ancillary.name -> true");
 		if (titleCount > 1) {
@@ -193,7 +196,7 @@ scriptInit = function() {
 // --------------------------------------------------------
 // CHARACTER / ANCILLARY HELPERS
 
-getCharacterTitleAncillaries = function(general) {
+getCharacterTitleAncillaries = function(general : ) {
 	local result = [];
 
 	if (general == null) {
@@ -590,3 +593,5 @@ getAliveGeneralCount = function (general, anciKey) {
 	}
 	return item;
 }
+
+loadDataFiles

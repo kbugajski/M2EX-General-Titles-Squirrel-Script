@@ -5,11 +5,11 @@ local debugMode = true;
 
 function p(msg) {
 	if(debugMode){
-		print("[GEN_TITLES_DEBUG]" + msg);
+		print($"[GEN_TITLES_DEBUG]{msg}");
 	}
 }
 
-function getNullable(table, key){
+function getNullable(table: table, key : string): any|null{
 	local item = null;
 	if(key in table)
 		item = table[key];
