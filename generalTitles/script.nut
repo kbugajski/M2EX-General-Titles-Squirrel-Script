@@ -487,12 +487,7 @@ handleDegradation = function(event) {
 
 }
 
-setCharacterLabel = function(character) {
-	local seq = pers.label_sequence;
-	character.label = labelPerfix + "_" + seq;
-	pers.label_sequence = seq + 1;
-	p("Character new label: " + character.label);
-}
+
 
 // --------------------------------------------------------
 // TITLE HOLDER NUMBERING

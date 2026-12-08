@@ -52,7 +52,9 @@ function add(label: string, anciKey: string, num: number): number{
     
 }
 
-
+// removes all tracked counts for label
+// then label entry itself
+// returns true on success, false on fail
 function remove(label: string): bool{
     local table = globals.pers[tableKey];
     local generalTable = get(table, label);
@@ -67,5 +69,4 @@ function remove(label: string): bool{
     //delete label
     table.$rawdelete[label];
     return true;
-
 }

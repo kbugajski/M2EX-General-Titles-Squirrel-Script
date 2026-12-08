@@ -63,8 +63,7 @@ function getRomanicNumber(num: number): string {
 		["I", 1]
 	];
 	local result = "";
-	foreach(rule in rules)
-	{
+	foreach(rule in rules){
 		local key = rule[0];
 		local value = rule[1];
 
