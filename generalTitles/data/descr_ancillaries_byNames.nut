@@ -12,29 +12,27 @@
 //	Important: Unlike firstNames in 'descr_ancillaries_name_counts.nut',
 //  here, by 'lastName' script expects as lastname key entries(inside 'data/descr_names.txt' file), not the displayable ones (inside 'data/text/names.txt' file)
 //
-// 	Value of each inner key (lastName) is irrelevent, so I used 'null' as value for each one,
+// 	Value of each inner key (lastName) is irrelevent, so I used 'true' as value for each one,
 // 	as script only checks if such key exists
 
 local data = {
 		// TEMPLATE:
 		// ["{ancillaryKey1}"] = {
-		// 		["{lastName1}"] = null,
-		// 		["{lastName2}"] = null,
-		// 		["{lastName3}"] = null
+		// 		["{lastName1}"] = true,
+		// 		["{lastName2}"] = true,
+		// 		["{lastName3}"] = true
 		// },
 
 		// EXAMPLES:
 		// ["dearmad_tripoli"] = {
-		// 		["de_Tripoli"] = null
+		// 		["de_Tripoli"] = true
 		// },
 		// ["{dearmad_flanders}"] = {
-		// 		["{of_Flanders}"] = null,
+		// 		["{of_Flanders}"] = true,
 		// }
 
 }
 
 //=====================================================================================
 
-return {
-	data = data,
-}
+return data;

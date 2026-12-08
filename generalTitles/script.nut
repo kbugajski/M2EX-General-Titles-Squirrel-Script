@@ -9,11 +9,7 @@ enum AncillaryIgnoreModeEnum {
 local helpers = require("generalTitles/helpers/helper");
 
 // descr files load
-local f_anciIgnore = require("generalTitles/data/descr_ancillaries_ignore");
-local f_anciTypes = require("generalTitles/data/descr_ancillary_types");
-local f_anciLevels = require("generalTitles/data/descr_ancillaries_levels");
-local f_anciCounts = require("generalTitles/data/descr_ancillaries_name_counts");
-local f_anciOverrides = require("generalTitles/data/descr_ancillaries_displayName_overrides");
+
 
 local d_anciIgnore = f_anciIgnore.data;
 local d_anciTypes = f_anciTypes.data;
@@ -30,12 +26,7 @@ local getRomanicNumber = helpers.getRomanicNumber;
 
 //local TITLE_ANCILLARY_TYPE = "dearmad_her";
 
-// Persistent data keys
-const PERSISTENT_ROOT = "genTitles";
-local pers;
 
-// label sequence perfix
-const labelPerfix = "genTitles_seq_";
 
 // Forward declarations
 local scriptInit;
@@ -196,7 +187,7 @@ scriptInit = function() {
 // --------------------------------------------------------
 // CHARACTER / ANCILLARY HELPERS
 
-getCharacterTitleAncillaries = function(general : ) {
+getCharacterTitleAncillaries = function(general) {
 	local result = [];
 
 	if (general == null) {
