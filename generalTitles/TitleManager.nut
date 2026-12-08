@@ -12,8 +12,29 @@ function generalRecivedTile(general: instance, anciKey: string): number{
     if(strlib.isNullOrEmpty(general.label))
         helper.setCharacterLabel(general);
     
+    let label = general.label;
     //check if title is ignorable
     local ignore_table = globals.pers[globals.anciIgnore];
 
-    local ignoreMode = get()
+    local ignoreMode = get(ignore_table, anciKey) ?? globals.NoIgnore;
+
+    if(ignoreMode == globals.Default){
+        return;
+    }
+
+    local isCountable = ignoreMode == globals.NoCount ? true : false
+
+    local pervHolder_table= globals.pers[globals.currentTitleHolders];
+    // check if ancillary is was held if yes removeheld by some
+    local previousHolderLabel = get(pervHolder_table, label);
+    
+    if(previousHolderLabel != null){
+        //check if is alive
+        local c = ::game.campaign();
+        local perv_holder = c.findCharacterByLabel(previousHolderLabel);
+        if()
+    } 
 }
+
+
+function getCharacterHighestLevelTitle
