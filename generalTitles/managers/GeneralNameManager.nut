@@ -1,33 +1,28 @@
-import "generalTitles/string_lib.nut" as strlib;
+import "nameTitles/string_lib.nut" as strlib;
 
-function removeTitle(general: any, title: string): bool{
+function removeTitle(name: string, title: string): string{
     let numOfChars: number = title.len();
-    let currentFirstName: string = general.displayFirstName;
-    let newName = strlib.chopFromLeft(currentFirstName, numOfChars);
-    general.shortName = newName;
-    return true;
+    let newName = strlib.chopFromLeft(name, numOfChars);
+    return newName;
 }
 
-function applyTitle(general : any, title: string): bool{
-    let currentFirstName: string = general.displayFirstName;
-    general.shortName = title + " " + currentFirstName;
-    return true;
+function applyTitle(name : any, title: string): string{
+    local newName = title + " " + name;
+    return newName;
 }
 
-function applyCount(general: any, count: number|null): bool{
+function applyCount(name: any, count: number|null): string{
     if(count == null)
-        return false;
+        return name;
     let romanNumber: string = strlib.getRomanicNumber(count);
-    let currentFirstName: string = general.displayFirstName;
-    general.shortName = currentFirstName + " " + romanNumber
-    return true;
+    local newName = name + " " + romanNumber
+    return newName;
 }
 
-function removeCount(general: any): bool{
-    let currentFirstName: string = general.displayFirstName;
-    let numOfCharacter: number = strlib.getPosOfFirstFromRight(currentFirstName, ' ');
-    let newFirstName: string = strlib.chopFromRight(currentFirstName, numOfCharacter);
-    return true;
+function removeCount(name: string): string {
+    let numOfCharacter: number = strlib.getPosOfFirstFromRight(name, ' ');
+    let newFirstName: string = strlib.chopFromRight(name, numOfCharacter);
+    return newFirstName;
 }
 
 return {

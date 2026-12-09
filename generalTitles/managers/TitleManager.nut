@@ -60,36 +60,38 @@ function generalRecivedAnci(general: any, anciKey: string){
     
     let label = general.label;
 
-    local countToApply: number|null = null;
-    
+    let currName: string = getSanatizedName(general);
     //update current holder track
     s_holderTrack(anciKey, label);
-
-
-    if(isCountable){
-        local foundInAlive: number|null = s_aliveTrack(label, anciKey); 
-    }
     
-    if(foundInAlive != null){
-        countToApply = foundInAlive;
+    if(isCountable){
+        local track: number| null = getIfInAliveTrack(label, anciKey);
+        if(track == null)
+            increaseCountForName(anciKey);
     }
+    refreshTitle(general);
 
 }
 
 // handle when recived title was actualy took from another one
-function handleTitleTransferFromPerviousOwner(label: string, anciKey: string, ignoreMode: number): bool{
+function handleTitleTransferFromPerviousOwner(label: string, anciKey: string): bool{
     local c = ::game.campaign();
-    local perv_holder = c.findCharacterByLabel(previousHolderLabel);
+    local general = c.findCharacterByLabel(previousHolderLabel);
     
-    if(perv_holder == null)
-        return;
+    if(general == null)
+        return false;
+    refreshTitle(general);
+    return true;
+}
 
-    // check if it need to remove title from pervious owner name
-    if(ignoreMode != globals.NoIgnore){
-        local isCountable: bool = ignoreMode == globals.NoCount ? false : true;
-        removeTitleFromGeneral(perv_holder, anciKey, isCountable);
-    }
+function refreshTitle(general: any){
     
+    removeTitleFromGeneral(general);
+    
+    if(general.isHeir() || general.isLeader()){
+        return;
+    }
+        
     // get reamainng titles
     local remaing_titles: array|null = getCharacterTitles(label);
 
@@ -104,18 +106,17 @@ function handleTitleTransferFromPerviousOwner(label: string, anciKey: string, ig
     if(newTitleIgnoreMode == globals.Default){
         return;
     }
+
     local countForNewTitle: number|null = null;
 
-    // because title is in ancillary hold, we just get count from table, we dont have to increase count
     if(newTitleIgnoreMode != globals.NoCount){
-         countForNewTitle = s_countTrack.get(newTitleToApply, perv_holder.displayFirstName);
+        countForNewTitle = getIfInAliveTrack(general.label, newTitleToApply)
     }
-    applyTitleToGeneral(perv_holder, newTitleToApply, countForNewTitle);
 
-    return true;
+    // because title is in ancillary hold, we just get count from alive track, we dont have to increase count
+    
+    applyTitleToGeneral(general, newTitleToApply, countForNewTitle);
 }
-
-function tmp()
 
 // returns array of character(label)'s current titles (anciKeys)
 // or null if general by label not found
@@ -145,7 +146,6 @@ function getCharacterTitles(label: string): array|null{
 	return result;
 }
 
-
 // returns title(ancillary key) of highest level from passed array of ancillaries
 // or null if array was empty in first place
 function getCharacterHighestLevelTitle(titles: array): string{
@@ -166,14 +166,21 @@ function getCharacterHighestLevelTitle(titles: array): string{
 
     return highest_acni;
 }
+
 function applyTitleToGeneral(general: any, anciKey: string, count: number|null = null){
     local anicName: string|null = s_anciOverrieds.get(anciKey);
     if(anicName == null)
         anicName = ::vnv.ancillary(anciKey);
 
-    m_namer.applyTitle(general, anicName);
-    m_namer.applyCount(general, count);
+    local currName: string = general.displayFirstName;
+    local newName = m_namer.applyTitle(currName, anicName);
+    newName = m_namer.applyCount(newName, count);
     
+    general.shortName = newName;
+
+    //update displate title
+    s_displayedTitleTrack.add(general.label, anciKey);
+
     // lastName as key, not displayed name
     local lastName: string|null = general.lastName;
 
@@ -193,22 +200,33 @@ function applyTitleToGeneral(general: any, anciKey: string, count: number|null =
     general.lastName = "";
 }
 
+function removeTitleFromGeneral(general: any){
+    local anciKey: string|null = s_displayedTitleTrack.get(general.label); 
 
-function removeTitleFromGeneral(general: any, anciKey: string, isCountable: bool = true){
+    if(anciKey == null)
+        return;
+
+    local decsion = isCountableOrNullIfIgnore(anciKey)
+    
+    if(decsion == null)
+        return;
+
     local name: string|null = s_anciOverrieds.get(anciKey);
     if(name == null)
         name = ::vnv.ancillary(anciKey);
     
-    m_namer.removeTitle(general, name);
-    if(isCountable){
-        m_namer.removeCount(general);
+    local firstName: string = general.displayFirstName;
+    local newName: string = m_namer.removeTitle(firstName, name);
+    if(decsion){
+        newName = m_namer.removeCount(newName, name);
     }
+
+    general.shortName = newName;
     local label: string = general.label;
     
     //remove displayed titles
     s_displayedTitleTrack.remove(label);
 
-    
     if(general.lastName != ""){
         return;
     }
@@ -219,4 +237,46 @@ function removeTitleFromGeneral(general: any, anciKey: string, isCountable: bool
         return;
 
     general.shortName = oldByName;
+}
+
+function isCountableOrNullIfIgnore(anicKey: string) :bool|null{
+    local ignoreMode = getItem(ignore_table, anciKey) ?? globals.NoIgnore;
+
+    if(ignoreMode == globals.Default)
+        return null;
+        
+    //check if character has label
+    local isCountable = ignoreMode == globals.NoCount ? false : true;
+    return isCountable;
+}
+
+function getSanatizedName(general: any): string{
+    local name: string = general.displayFirstName;
+    
+    local anciKey: string|null = s_displayedTitleTrack.get(general.label); 
+    if(anciKey == null)
+    return name;
+    
+    local modeOrCounted: bool|null = isCountableOrNullIfIgnore(anciKey);         
+
+    name = m_namer.removeTitle(name);
+
+    if(modeOrCounted)
+        name = m_namer.removeCount(name);
+    
+    return name;
+}
+
+function getIfInAliveTrack(label: string, anciKey: string): number|null {
+         return s_aliveTrack.get(label, anciKey);
+}
+
+function increaseCountForName(anciKey: string, name: string): number{
+    local newCount: number = s_countTrack.add(anciKey, name);
+    return number;
+}
+
+return{
+    generalRecivedAnci,
+    refreshTitle
 }

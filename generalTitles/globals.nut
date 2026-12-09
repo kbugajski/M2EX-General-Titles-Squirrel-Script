@@ -38,7 +38,7 @@ let anciCounts = "anciCounts";
 
 return{
     PERSISTENT_ROOT,
-    pers = null,
+    pers = ::persistent[PERSISTENT_ROOT],
     labelPerfix,
     label_sequence,
     DEFAULT_LEVEL,
@@ -61,5 +61,6 @@ return{
         [anciByNames] = t_byNames,
         [anciIgnore] = ignore_data.data,
         [anciLevels] = level_data.table,
+        [anciCounts] = t_anciCounts,
     }
 }
