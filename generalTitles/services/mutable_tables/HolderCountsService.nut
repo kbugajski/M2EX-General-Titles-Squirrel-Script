@@ -1,11 +1,13 @@
-import "generalTitles/string_lib.nut" as strlib;
 import "generalTitles/helper.nut" as helper;
 import "generalTitles/globals.nut" as globals;
 
-let tableKey = globals.titleHolderCounts;
+//if key not found in table, returns null (without throwing an error)
+local getItem = helper.getNullable;
 
-//if key not found, returns null
-local get = helper.getNullable;
+// table ref
+let tableKey = globals.titleHolderCounts;
+local table = globals.pers[tableKey];
+
 
 
 //---------------------------------------------------------------------
@@ -13,26 +15,24 @@ local get = helper.getNullable;
 // if not found, returns null
 function get(anciKey: string, name: string): number|null{
     local item = null;
+   
+    // get inner table
+    local anciTable = getItem(table, anicKey);
     
-    // get table
-    local table = globals.pers[tableKey];
-    local anciTable = get(table, anicKey);
-    
-    // returns null
     if(anciTable == null)
         return item;
     
     // get count or null
-    item = get(anciTable, name);
+    item = getItem(anciTable, name);
     return item
 }
 
 // add or increment title count for anci, for name, 
 // returns number
 function add(anciKey: string, name: string): number{
-    // get table
-    local table = globals.pers[tableKey];
-    local anciTable = get(table, anciKey);
+    
+    // get inner table
+    local anciTable = getItem(table, anciKey);
     
     // if anci table doesnt exist, init it
     if(anciTable == null){
@@ -40,7 +40,7 @@ function add(anciKey: string, name: string): number{
         anciTable = table[anicKey];
     }
 
-    local item = get(anciTable, name);
+    local item = getItem(anciTable, name);
 
     // if anci table doesnt exist, init it
     if(item == null){
@@ -56,3 +56,8 @@ function add(anciKey: string, name: string): number{
 // function remove(anicKey: string, name: string): bool{
 //
 // }
+
+return {
+    get,
+    add
+}

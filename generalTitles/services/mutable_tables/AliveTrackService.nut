@@ -1,11 +1,10 @@
-import "generalTitles/string_lib.nut" as strlib;
 import "generalTitles/helper.nut" as helper;
 import "generalTitles/globals.nut" as globals;
 
 let tableKey = globals.aliveTitleHolderTrack;
-
+let table = globals.pers[tableKey];
 //if key not found, returns null
-local get = helper.getNullable;
+local getItem = helper.getNullable;
 
 
 //---------------------------------------------------------------------
@@ -14,24 +13,21 @@ local get = helper.getNullable;
 function get(label: string, anciKey: string): number|null{
     local item = null;
     
-    // get table
-    local table = globals.pers[tableKey];
-    local generalTable = get(table, label);
+    local generalTable = getItem(table, label);
     
     // returns null
     if(generalTable == null)
         return item;
     
-    item = get(generalTable, anciKey);
+    item = getItem(generalTable, anciKey);
     return item
 }
 
 // add title count track to general, retunrs back add count(num)
 // if anicKey already existed, returns valule of key
 function add(label: string, anciKey: string, num: number): number{
-    // get table
-    local table = globals.pers[tableKey];
-    local generalTable = get(table, label);
+    // getItem table
+    local generalTable = getItem(table, label);
     
     // if general table doesnt exist, init it
     if(generalTable == null){
@@ -39,7 +35,7 @@ function add(label: string, anciKey: string, num: number): number{
         generalTable = table[label];
     }
     
-    local isAnciKeyAlreadyFound = get(generalTable, anciKey);
+    local isAnciKeyAlreadyFound = getItem(generalTable, anciKey);
     
     // if anci already found, return its value
     if(isAnciKeyAlreadyFound != null)
@@ -56,8 +52,8 @@ function add(label: string, anciKey: string, num: number): number{
 // then label entry itself
 // returns true on success, false on fail
 function remove(label: string): bool{
-    local table = globals.pers[tableKey];
-    local generalTable = get(table, label);
+
+    local generalTable = getItem(table, label);
     
     // if general table doesnt exist, return false
     if(generalTable == null)
@@ -69,4 +65,10 @@ function remove(label: string): bool{
     //delete label
     table.$rawdelete[label];
     return true;
+}
+
+return{
+    add,
+    get,
+    remove
 }
