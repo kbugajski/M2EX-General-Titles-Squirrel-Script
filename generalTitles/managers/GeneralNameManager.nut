@@ -1,4 +1,4 @@
-import "nameTitles/string_lib.nut" as strlib;
+import "generalTitles/string_lib" as strlib;
 
 function removeTitle(name: string, title: string): string{
     let numOfChars: number = title.len();
@@ -6,12 +6,12 @@ function removeTitle(name: string, title: string): string{
     return newName;
 }
 
-function applyTitle(name : any, title: string): string{
+function applyTitle(name : string, title: string): string{
     local newName = title + " " + name;
     return newName;
 }
 
-function applyCount(name: any, count: number|null): string{
+function applyCount(name: string, count: number|null): string{
     if(count == null)
         return name;
     let romanNumber: string = strlib.getRomanicNumber(count);

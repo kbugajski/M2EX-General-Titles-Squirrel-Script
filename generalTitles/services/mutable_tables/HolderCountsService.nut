@@ -1,12 +1,12 @@
-import "generalTitles/helper.nut" as helper;
-import "generalTitles/globals.nut" as globals;
+import "generalTitles/helper" as helper;
+import "generalTitles/globals" as globals;
 
 //if key not found in table, returns null (without throwing an error)
 local getItem = helper.getNullable;
 
 // table ref
 let tableKey = globals.titleHolderCounts;
-local table = globals.pers[tableKey];
+
 
 
 
@@ -14,10 +14,11 @@ local table = globals.pers[tableKey];
 // get count for name, for specfic anicllary
 // if not found, returns null
 function get(anciKey: string, name: string): number|null{
+    local table = ::persistent[globals.PERSISTENT_ROOT][tableKey];
     local item = null;
    
     // get inner table
-    local anciTable = getItem(table, anicKey);
+    local anciTable = getItem(table, anciKey);
     
     if(anciTable == null)
         return item;
@@ -30,14 +31,14 @@ function get(anciKey: string, name: string): number|null{
 // add or increment title count for anci, for name, 
 // returns number
 function add(anciKey: string, name: string): number{
-    
+    local table = ::persistent[globals.PERSISTENT_ROOT][tableKey];
     // get inner table
     local anciTable = getItem(table, anciKey);
     
     // if anci table doesnt exist, init it
     if(anciTable == null){
-        table[anicKey] <- {};
-        anciTable = table[anicKey];
+        table[anciKey] <- {};
+        anciTable = table[anciKey];
     }
 
     local item = getItem(anciTable, name);

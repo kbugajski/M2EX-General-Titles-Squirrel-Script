@@ -1,24 +1,26 @@
-import "generalTitles/helper.nut" as helper;
-import "generalTitles/globals.nut" as globals;
+import "generalTitles/helper" as helper;
+import "generalTitles/globals" as globals;
 
 //if key not found in table, returns null (without throwing an error)
 local getItem = helper.getNullable;
 
 // table ref
 let tableKey = globals.currentTitleHolders;
-local table = globals.pers[tableKey];
+
 
 //---------------------------------------------------------------------
 // get label for specfic ancillary
 // if not found, returns null
 function get(anciKey: string): string|null{ 
-    local item: string|null = getItem(table, label);
+    local table = ::persistent[globals.PERSISTENT_ROOT][tableKey];
+    local item: string|null = getItem(table, anciKey);
     return item
 }
 
 // add holder label to anci, retunrs true on success,
 // false on failure
 function add(anciKey: string, label: string): bool{    
+    local table = ::persistent[globals.PERSISTENT_ROOT][tableKey];
     // if anci key not found, init it
     if(!(anciKey in table)){
         table[anciKey] <- label;
@@ -33,6 +35,8 @@ function add(anciKey: string, label: string): bool{
 // then label entry itself
 // returns true on success, false on fail
 function remove(anciKey: string): bool{
+    local table = ::persistent[globals.PERSISTENT_ROOT][tableKey];
+    local item = getItem(table, anciKey)
     // if general table doesnt exist, return false
     if(item == null)
         return false;

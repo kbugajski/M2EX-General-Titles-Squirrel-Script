@@ -15,7 +15,7 @@ local data = {
 	//["dearmad_tripoli"] = Default,
 	//["dearmad_templar_grandmaster"] = NoCount
 	["templar_grandmaster"] = NoCount,
-	["hospitaller_marshal"] = Default,
+	["hospitaller_marshal"] = NoCount,
 	["hospitaller_grandmaster"] = NoCount
 }
 

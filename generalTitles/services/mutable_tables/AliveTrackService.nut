@@ -1,8 +1,8 @@
-import "generalTitles/helper.nut" as helper;
-import "generalTitles/globals.nut" as globals;
+import "generalTitles/helper" as helper;
+import "generalTitles/globals" as globals;
 
 let tableKey = globals.aliveTitleHolderTrack;
-let table = globals.pers[tableKey];
+
 //if key not found, returns null
 local getItem = helper.getNullable;
 
@@ -11,6 +11,7 @@ local getItem = helper.getNullable;
 // get count for general, for specfic anicllary
 // if not found, returns null
 function get(label: string, anciKey: string): number|null{
+    local table = ::persistent[globals.PERSISTENT_ROOT][tableKey];
     local item = null;
     
     local generalTable = getItem(table, label);
@@ -26,6 +27,7 @@ function get(label: string, anciKey: string): number|null{
 // add title count track to general, retunrs back add count(num)
 // if anicKey already existed, returns valule of key
 function add(label: string, anciKey: string, num: number): number{
+    local table = ::persistent[globals.PERSISTENT_ROOT][tableKey];
     // getItem table
     local generalTable = getItem(table, label);
     
@@ -52,7 +54,7 @@ function add(label: string, anciKey: string, num: number): number{
 // then label entry itself
 // returns true on success, false on fail
 function remove(label: string): bool{
-
+    local table = ::persistent[globals.PERSISTENT_ROOT][tableKey];
     local generalTable = getItem(table, label);
     
     // if general table doesnt exist, return false

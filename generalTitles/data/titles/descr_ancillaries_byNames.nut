@@ -30,6 +30,9 @@ local data = {
 		// ["{dearmad_flanders}"] = {
 		// 		["{of_Flanders}"] = true,
 		// }
+		["tripoli"] = {
+			["de Tripoli"] = true
+		}
 
 }
 

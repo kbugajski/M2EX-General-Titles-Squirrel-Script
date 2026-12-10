@@ -1,12 +1,13 @@
-import "generalTitles/globals.nut" as globals;
+import "generalTitles/globals" as globals;
 
 let debugMode = true;
 
-function setCharacterLabel(character: instance) {
-	local seq: number = globals.pers.label_sequence;
+function setCharacterLabel(character: any) {
+	local sequence = globals.label_sequence;
+	local seq: number = ::persistent[globals.PERSISTENT_ROOT][sequence];
 	let labelPerfix = globals.labelPerfix;
 	character.label = labelPerfix + "_" + seq;
-	globals.pers.label_sequence = seq + 1;
+	::persistent[globals.PERSISTENT_ROOT][sequence] = seq + 1;
 }
 
 function p(msg) {
@@ -15,13 +16,9 @@ function p(msg) {
 	}
 }
 
-function checkType(inst: instance, type){
-	local checkedType = classof(inst);
-	if(checkedType != type)
-		throw $"Incorrect type passed: '{checkedType}', expected: '{type}'";
-}
 
-function getNullable(table: table, key : string): any|null{
+
+function getNullable(table: any, key : string): any|null{
 	local item: any|null = null;
 	if(key in table)
 		item = table[key];
@@ -29,8 +26,8 @@ function getNullable(table: table, key : string): any|null{
 }
 
 return {
+	setCharacterLabel,
 	p,
 	getNullable,
 	debugMode,
-	checkType,
 }

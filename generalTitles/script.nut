@@ -1,6 +1,6 @@
-import "generalTitles/globals.nut" as globals;
-import "generalTitles/managers/TitleManager.nut" as TitleManager;
-import "generalTitles/helper.nut" as helper;
+import "generalTitles/globals" as globals;
+import "generalTitles/managers/TitleManager" as TitleManager;
+import "generalTitles/helper" as helper;
 
 local p = helper.p;
 
@@ -12,13 +12,9 @@ local campLoaded = false;
 
 // --------------------------------------------------------
 // EVENTS
-::events.on("newGameStart", function(){
-	campLoaded = false;
-});
 
 
 ::events.on("newGameLoaded", function() {
-	campLoaded = true;
 	scriptInit();
 });
 
@@ -39,24 +35,21 @@ local campLoaded = false;
 		return;
 	}
 
-	local anciKey: string = event.acquiredAncillary.name;
+	p($"Acquireld anicllary '{event.acquiredAncillary}'")
+	local anciKey: string = event.acquiredAncillary;
 	TitleManager.generalRecivedAnci(general, anciKey);
 
 });
 
 
 ::events.on("BecomesFactionLeader", function(event) {
-	if(!campLoaded)
-		return;
-	if(::persistent)
+
 	p("BecomesFactionLeader event hit.");
 	handlePromotion(event);
 });
 
 
 ::events.on("BecomesFactionHeir", function(event) {
-	if(!campLoaded)
-	return;
 	p("BecomesFactionHeir event hit.");
 
 	handlePromotion(event);
@@ -85,20 +78,19 @@ scriptInit = function() {
     }
 
 	if (!(globals.PERSISTENT_ROOT in ::persistent)) {
-		::persistent[PERSISTENT_ROOT] <- {
+		::persistent[globals.PERSISTENT_ROOT] <- {
 			//consts
-			DEFAULT_LEVEL = globals.DEFAULT_TITLE_LEVEL
-			labelPerfix = globals.labelPerfix,
+			[globals.DEFAULT_LEVEL_KEY] = globals.DEFAULT_LEVEL,
 
 			// variables
-			[globals.label_sequence] = 0,
+			["label_sequence"] = 0,
 
 			// const tables
-			[globals.anciIgnore] = globals.descr_tables[anciIgnore],
-			[globals.anciTypes] = globals.descr_tables[anciTypes],
-			[globals.anciByNames] = globals.descr_tables[anciByNames],
-			[globals.anciOverrides] = globals.descr_tables[anciOverrides],
-			[globals.anciLevels] = globals.descr_tables[anciLevels],
+			[globals.anciIgnore] = globals.descr_tables[globals.anciIgnore],
+			[globals.anciTypes] = globals.descr_tables[globals.anciTypes],
+			[globals.anciByNames] = globals.descr_tables[globals.anciByNames],
+			[globals.anciOverrides] = globals.descr_tables[globals.anciOverrides],
+			[globals.anciLevels] = globals.descr_tables[globals.anciLevels],
 			
 			// mutable tables
 			[globals.currentTitleHolders] = {},
@@ -108,11 +100,12 @@ scriptInit = function() {
 			[globals.titleHolderCounts] = anciCountsClone,
 
 		};
+		globals.persistentRef.data = ::persistent[globals.PERSISTENT_ROOT];
 	}
+
+
 	p("Persistent data initialized.");
 };
-
-
 
 handlePromotion = function(event) {
 	TitleManager.refreshTitle(event.characterRecord)

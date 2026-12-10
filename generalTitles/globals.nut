@@ -1,17 +1,21 @@
 // DESCR TABLES
-import "generalTitles/data/descr_ancillary_types.nut" as t_anciTypes; 
-import "generalTitles/data/descr_ancillaries_name_counts.nut" as t_anciCounts;
-import "generalTitles/data/descr_ancillaries_displayName_overrides.nut" as t_anciOverrides;
-import "generalTitles/data/descr_ancillaries_byNames.nut" as t_byNames;
+import "generalTitles/data/titles/descr_ancillary_types" as t_anciTypes; 
+import "generalTitles/data/titles/descr_ancillaries_name_counts" as t_anciCounts;
+import "generalTitles/data/titles/descr_ancillaries_displayName_overrides" as t_anciOverrides;
+import "generalTitles/data/titles/descr_ancillaries_byNames" as t_byNames;
 
 
-import "generalTitles/data/descr_ancillaries_levels.nut" as level_data; 
-import "generalTitles/data/descr_ancillaries_ignore.nut" as ignore_data; 
+import "generalTitles/data/titles/descr_ancillaries_levels" as level_data; 
+import "generalTitles/data/titles/descr_ancillaries_ignore" as ignore_data; 
 
 // Persistent data keys
 let PERSISTENT_ROOT = "generalTitles";
 // label sequence perfix
 let labelPerfix = "genTitles_seq_";
+
+let persistentRef = {
+    data = {}
+};
 
 //====================================================
 // KEYNAMES OF PERSISTENT TABLE :
@@ -19,7 +23,7 @@ let labelPerfix = "genTitles_seq_";
 // variables keynames
 let label_sequence = "label_sequence";
 let DEFAULT_LEVEL = level_data.DEFAULT_TITLE_LEVEL;
-
+let DEFAULT_LEVEL_KEY = "DEFAULT_LEVEL";
 // keynames of mutable (runtime) tables 
 let currentTitleHolders = "currentTitleHolders";
 let displayedTitleOfGeneral = "displayedTitleOfGeneral";
@@ -38,7 +42,8 @@ let anciCounts = "anciCounts";
 
 return{
     PERSISTENT_ROOT,
-    pers = ::persistent[PERSISTENT_ROOT],
+    DEFAULT_LEVEL_KEY,
+    persistentRef,
     labelPerfix,
     label_sequence,
     DEFAULT_LEVEL,
@@ -53,8 +58,9 @@ return{
     anciIgnore,
     anciTypes,
     anciOverrides,
-    anciByNames
+    anciByNames,
     anciLevels,
+    anciCounts,
     descr_tables = {
         [anciTypes] = t_anciTypes,
         [anciOverrides] = t_anciOverrides,

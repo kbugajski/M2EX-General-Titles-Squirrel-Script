@@ -1,27 +1,42 @@
-import "generalTitles/helper.nut" as helper;
-import "generalTitles/globals.nut" as globals;
-
+import "generalTitles/helper" as helper;
+import "generalTitles/globals" as globals;
+import "generalTitles/string_lib" as strlib;
 //SERVICES
 
-//const tables
-import "generalTitles/services/constant_tables/AnciByNamesService.nut" as s_anciByNames;
-import "generalTitles/services/constant_tables/AnciIgnoreService.nut" as s_anciIgnore;
-import "generalTitles/services/constant_tables/AnciLevelsService.nut" as s_anciLevels;
-import "generalTitles/services/constant_tables/AnciOverridesService.nut" as s_anciOverrieds;
-import "generalTitles/services/constant_tables/AnciTypesService.nut" as s_anciTypes;
+//const tables services
+import "generalTitles/services/constant_tables/AnciByNamesService" as s_anciByNames;
+import "generalTitles/services/constant_tables/AnciIgnoreService" as s_anciIgnore;
+import "generalTitles/services/constant_tables/AnciLevelsService" as s_anciLevels;
+import "generalTitles/services/constant_tables/AnciOverridesService" as s_anciOverrieds;
+import "generalTitles/services/constant_tables/AnciTypesService" as s_anciTypes;
 
-//runtime tables
-import "generalTitles/services/mutable_tables/AliveTrackService.nut" as s_aliveTrack;
-import "generalTitles/services/mutable_tables/ByNameTrackService.nut" as s_byNameTrack;
-import "generalTitles/services/mutable_tables/CurrentHolderService.nut" as s_holderTrack;
-import "generalTitles/services/mutable_tables/DisplayedTitleService.nut" as s_displayedTitleTrack;
-import "generalTitles/services/mutable_tables/HolderCountsService.nut" as s_countTrack;
+//runtime tables services
+import "generalTitles/services/mutable_tables/AliveTrackService" as s_aliveTrack;
+import "generalTitles/services/mutable_tables/ByNameTrackService" as s_byNameTrack;
+import "generalTitles/services/mutable_tables/CurrentHolderService" as s_holderTrack;
+import "generalTitles/services/mutable_tables/DisplayedTitleService" as s_displayedTitleTrack;
+import "generalTitles/services/mutable_tables/HolderCountsService" as s_countTrack;
 
 //others
-import "generalTitles/managers/GeneralNameManager.nut" as m_namer;
+import "generalTitles/managers/GeneralNameManager" as m_namer;
 
 //if key not found, returns null
 local getItem = helper.getNullable;
+
+// print
+local p = helper.p;
+
+//forward func declarations
+local handleTitleTransferFromPerviousOwner;
+local getCharacterTitles;
+local getCharacterHighestLevelTitle;
+local applyTitleToGeneral;
+local refreshTitle;
+local removeTitleFromGeneral;
+local isCountableOrNullIfIgnore;
+local getSanatizedName;
+local getIfInAliveTrack;
+local increaseCountForName;
 
 /*
     Because theres no 'AncillaryLost' event in M2EX rn,
@@ -36,23 +51,29 @@ local getItem = helper.getNullable;
 function generalRecivedAnci(general: any, anciKey: string){
     
     //check if its title ancillary
-    local isTitle = s_anciTypes.isFound(anciKey);
-    if(!isTitle)
+    local ancillary = ::vnv.ancillary(anciKey);
+    local isTitle = s_anciTypes.isFound(ancillary.type);
+    if(isTitle == false){
+        p("Ancillary is not a title.")
         return;
+    }
 
-    local ignoreMode = getItem(ignore_table, anciKey) ?? globals.NoIgnore;
+    local ignoreMode = s_anciIgnore.get(anciKey) ?? globals.NoIgnore;
 
-    if(ignoreMode == globals.Default)
+    if(ignoreMode == globals.Default){
+        p("Ancillary is ignore mode default")
         return;
+    }
         
     //check if character has label
     local isCountable = ignoreMode == globals.NoCount ? false : true;
-    
+    isCountable == true ? p("Title is countable.") : p("Title is not coutnable");
     // check if ancillary is was held ealier, and update that
     local previousHolderLabel = s_holderTrack.get(anciKey);
     
     if(previousHolderLabel != null){
-        handleTitleTransferFromPerviousOwner(previousHolderLabel, anciKey, ignoreMode)
+        p($"Pervious holder label: '{previousHolderLabel}'")
+        handleTitleTransferFromPerviousOwner(previousHolderLabel, anciKey)
     } 
 
     if(strlib.isNullOrEmpty(general.label))
@@ -62,47 +83,60 @@ function generalRecivedAnci(general: any, anciKey: string){
 
     let currName: string = getSanatizedName(general);
     //update current holder track
-    s_holderTrack(anciKey, label);
+    s_holderTrack.add(anciKey, label);
     
     if(isCountable){
         local track: number| null = getIfInAliveTrack(label, anciKey);
-        if(track == null)
-            increaseCountForName(anciKey);
+        if(track == null){
+            local count = increaseCountForName(anciKey, currName);
+            s_aliveTrack.add(label, anciKey, count);   
+        }
     }
     refreshTitle(general);
 
 }
 
 // handle when recived title was actualy took from another one
-function handleTitleTransferFromPerviousOwner(label: string, anciKey: string): bool{
+handleTitleTransferFromPerviousOwner = function (label: string, anciKey: string): bool{
     local c = ::game.campaign();
-    local general = c.findCharacterByLabel(previousHolderLabel);
+    local general = c.findCharacterByLabel(label);
     
     if(general == null)
         return false;
+    
     refreshTitle(general);
+
     return true;
 }
 
-function refreshTitle(general: any){
-    
+refreshTitle = function(general: any){
+    local label;
+    if(general.label == null || general.label == ""){}
+        helper.setCharacterLabel(general);
+
+    label = general.label;
+
     removeTitleFromGeneral(general);
     
     if(general.isHeir() || general.isLeader()){
         return;
     }
-        
+    
+    
     // get reamainng titles
     local remaing_titles: array|null = getCharacterTitles(label);
 
     if(remaing_titles == null){
+        p($"Remaining titles is null");
         return;
         
     }
     local newTitleToApply: string = getCharacterHighestLevelTitle(remaing_titles);
+    p($"New title to apply: '{newTitleToApply}'");
 
     //check if we need to apply new title to pervous holder
     local newTitleIgnoreMode = s_anciIgnore.get(newTitleToApply) ?? globals.NoIgnore;
+    p($"New title ignore mode: {newTitleIgnoreMode}");
     if(newTitleIgnoreMode == globals.Default){
         return;
     }
@@ -113,14 +147,15 @@ function refreshTitle(general: any){
         countForNewTitle = getIfInAliveTrack(general.label, newTitleToApply)
     }
 
-    // because title is in ancillary hold, we just get count from alive track, we dont have to increase count
+
+
     
     applyTitleToGeneral(general, newTitleToApply, countForNewTitle);
 }
 
 // returns array of character(label)'s current titles (anciKeys)
 // or null if general by label not found
-function getCharacterTitles(label: string): array|null{
+getCharacterTitles = function(label: string): array|null{
     local c = ::game.campaign();
 
     local general = c.findCharacterByLabel(label)
@@ -135,10 +170,10 @@ function getCharacterTitles(label: string): array|null{
 
     for (local i = 0; i < general.ancillaryCount; i += 1) {
 		local ancillary = general.getAncillary(i);
-
-		if (ancillary.type in t_anciTypes) {
-            local ignoreMode: number|null = getItem(t_anciIgnore, anicllary.name);
-            if(ingoreMode == null || ignoreMode != globals.Default)
+        local isType = s_anciTypes.isFound(ancillary.type);
+		if (isType) {
+            local ignoreMode: number|null = s_anciIgnore.get(ancillary.name);
+            if(ignoreMode == null || ignoreMode != globals.Default)
 			    result.append(ancillary.name);
 		}
 	}
@@ -148,7 +183,7 @@ function getCharacterTitles(label: string): array|null{
 
 // returns title(ancillary key) of highest level from passed array of ancillaries
 // or null if array was empty in first place
-function getCharacterHighestLevelTitle(titles: array): string{
+getCharacterHighestLevelTitle = function(titles: array): string|null{
     let default_level: number = globals.DEFAULT_LEVEL;
 
     local highest_acni: string|null = null;
@@ -156,7 +191,7 @@ function getCharacterHighestLevelTitle(titles: array): string{
 
     for (local i = 0; i < titles.len(); i++){
         local anciKey: string = titles[i];
-        local anci_lvl = getItem(anciKey) ?? default_level;
+        local anci_lvl = s_anciLevels.get(anciKey);
         
         if(highest_acni == null || anci_lvl > curr_anci_level){
             highest_acni = anciKey;
@@ -167,11 +202,13 @@ function getCharacterHighestLevelTitle(titles: array): string{
     return highest_acni;
 }
 
-function applyTitleToGeneral(general: any, anciKey: string, count: number|null = null){
-    local anicName: string|null = s_anciOverrieds.get(anciKey);
+applyTitleToGeneral = function(general: any, anciKey: string, count: number|null = null){
+    p("Applytitle to general hit")
+    local anicName: any = s_anciOverrieds.get(anciKey);
     if(anicName == null)
         anicName = ::vnv.ancillary(anciKey);
 
+    anicName = anicName.displayName;
     local currName: string = general.displayFirstName;
     local newName = m_namer.applyTitle(currName, anicName);
     newName = m_namer.applyCount(newName, count);
@@ -200,7 +237,7 @@ function applyTitleToGeneral(general: any, anciKey: string, count: number|null =
     general.lastName = "";
 }
 
-function removeTitleFromGeneral(general: any){
+removeTitleFromGeneral =function(general: any){
     local anciKey: string|null = s_displayedTitleTrack.get(general.label); 
 
     if(anciKey == null)
@@ -239,8 +276,8 @@ function removeTitleFromGeneral(general: any){
     general.shortName = oldByName;
 }
 
-function isCountableOrNullIfIgnore(anicKey: string) :bool|null{
-    local ignoreMode = getItem(ignore_table, anciKey) ?? globals.NoIgnore;
+isCountableOrNullIfIgnore = function(anciKey: string) :bool|null{
+    local ignoreMode = s_anciIgnore.get(anciKey) ?? globals.NoIgnore;
 
     if(ignoreMode == globals.Default)
         return null;
@@ -250,12 +287,12 @@ function isCountableOrNullIfIgnore(anicKey: string) :bool|null{
     return isCountable;
 }
 
-function getSanatizedName(general: any): string{
+getSanatizedName = function(general: any): string{
     local name: string = general.displayFirstName;
-    
+    p($"Pre-santatized name: '{name}'");
     local anciKey: string|null = s_displayedTitleTrack.get(general.label); 
     if(anciKey == null)
-    return name;
+        return name;
     
     local modeOrCounted: bool|null = isCountableOrNullIfIgnore(anciKey);         
 
@@ -264,19 +301,23 @@ function getSanatizedName(general: any): string{
     if(modeOrCounted)
         name = m_namer.removeCount(name);
     
+    p($"Santatized name: '{name}'")
     return name;
 }
 
-function getIfInAliveTrack(label: string, anciKey: string): number|null {
+getIfInAliveTrack = function(label: string, anciKey: string): number|null {
          return s_aliveTrack.get(label, anciKey);
 }
 
-function increaseCountForName(anciKey: string, name: string): number{
+increaseCountForName = function(anciKey: string, name: string): number{
+    p($"Incerising count for {anciKey}, name: '{anciKey}'");
     local newCount: number = s_countTrack.add(anciKey, name);
-    return number;
+    p($"New count: {newCount}")
+    return newCount;
 }
 
 return{
-    generalRecivedAnci,
+    generalRecivedAnci = generalRecivedAnci,
     refreshTitle
 }
+
