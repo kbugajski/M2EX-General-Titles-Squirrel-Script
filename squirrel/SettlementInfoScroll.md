@@ -2,7 +2,7 @@
 
 *Squirrel (house API) · type*
 
-The settlement info scroll, while it is open. Reads null when it is not.
+The settlement info scroll, while it is open. Reads null when it is not. Campaign only.
 
 [← index](../README.md)
 

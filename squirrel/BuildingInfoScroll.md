@@ -2,7 +2,7 @@
 
 *Squirrel (house API) · type*
 
-The building info scroll, while it is open. Reads null when it is not.
+The building info scroll, while it is open. Reads null when it is not. Campaign only.
 
 [← index](../README.md)
 
@@ -11,7 +11,7 @@ The building info scroll, while it is open. Reads null when it is not.
 | Name | Type | Access | Description |
 | --- | --- | --- | --- |
 | `building` | `Building?` | read-only | The building the scroll is about, when it is one that already stands. |
-| `buildingType` | `BuildingType?` | read-only | The EDB record the scroll is previewing. Null whenever `building` answers, and null for the browser's per-LEVEL preview - a level record carries no pointer back to the chain that owns it, so there is nothing to name. |
+| `buildingType` | `BuildingType?` | read-only | The EDB record the scroll is previewing. Null whenever `building` answers. Answers for a construction-queue entry, a tech-tree entry, and the browser's per-LEVEL preview - the last one names the whole chain, since a single level is not separately addressable. |
 | `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
 | `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
 | `settlement` | `Settlement?` | read-only | The settlement the scroll is about - the one that owns the building, or the one whose construction options are being browsed. Answers in both cases. |

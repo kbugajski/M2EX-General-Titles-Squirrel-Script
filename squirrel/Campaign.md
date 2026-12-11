@@ -10,7 +10,7 @@ The campaign - the singleton the whole strategy game hangs off. There is exactly
 
 | Name | Type | Access | Description |
 | --- | --- | --- | --- |
-| `brigandSpawnValue` | `float` | read-only | Brigand spawn rate - LOWER spawns more. |
+| `brigandSpawnValue` | `float` | read/write | Brigand spawn rate - LOWER spawns more; the descr_strat default is 10. Must be above 0: the spawn chance divides by it. |
 | `college` | `CollegeOfCardinals?` | read-only | The College of Cardinals. Medieval II only, and null even there until a campaign with a papal faction has opened. |
 | `constantinopleSettlement` | `Settlement?` | read/write | The settlement the engine treats as Constantinople. |
 | `crusade` | `Crusade?` | read-only | The campaign's crusade slot. There is exactly one and it always exists - a crusade that is not running has no target. Medieval II only. |
@@ -24,45 +24,48 @@ The campaign - the singleton the whole strategy game hangs off. There is exactly
 | `fogOfWar` | `bool` | read/write | Whether fog of war is on. |
 | `followMovement` | `bool` | read/write | Whether the camera follows character movement on AI turns. |
 | `fortCount` | `int` | read-only | How many forts stand on the map. |
-| `freeUpkeepForts` | `int` | read-only | How many units get free upkeep in a fort. |
+| `freeUpkeepForts` | `int` | read/write | How many units get free upkeep in a fort. Re-read by every upkeep pass, so a write lands on the next one. |
 | `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
 | `humanFactionCount` | `int` | read-only | How many factions a human controls. |
 | `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
 | `isOpen` | `bool` | read-only | Whether a world is actually open. |
 | `isPaused` | `bool` | read/write | Whether the strategy map is paused. Context-sensitive: inside a battle this is the battle's pause. |
 | `jihad` | `Jihad?` | read-only | The campaign's jihad slot. Medieval II only. |
-| `marianReformsActive` | `bool` | read/write | Whether the Marian reforms have happened. Writing true triggers them; they cannot be un-triggered. |
-| `marianReformsDisabled` | `bool` | read-only | Whether the Marian reforms are disabled for this campaign. descr_strat state. |
+| `marianReformsActive` | `bool` | read/write | Whether the Marian reforms have happened. A live gate, not a record: the recruitment pools and the settlement conditions re-read it, so clearing it puts the pre-Marian rosters back and lets the end-of-round test fire the reforms again. Set `marianReformsDisabled` to stop that. |
+| `marianReformsDisabled` | `bool` | read/write | Whether the Marian reforms are disabled for this campaign. descr_strat state, but re-read by the end-of-round test every round - so writing it is the live veto on the reforms ever firing. |
 | `mercPoolCount` | `int` | read-only | How many mercenary pools descr_mercenaries defined. There is no pool reference type yet. |
-| `millisecondCount` | `int` | read-only | Strategy-map game time at the last AI tick, in milliseconds. |
-| `nightBattlesEnabled` | `bool` | read-only | Whether night battles are available. |
+| `millisecondCount` | `int` | read/write | Strategy-map game time at the last AI tick, in milliseconds. Rounded to a whole tick on a write, because the clock is counted in ticks. |
+| `nightBattlesEnabled` | `bool` | read/write | Whether night battles are available. Re-read whenever a battle is offered; a battle already set up keeps the answer it was assembled with. |
 | `papalFaction` | `Faction?` | read/write | The papal faction. Medieval II only; null in Rome. |
-| `parsingType` | `int` | read-only | What opened this world: 0 nothing, 1 a save, 2 a campaign, 3 a custom battle. |
+| `parsingType` | `int` | read-only | What opened this world: 0 nothing, 1 a save, 2 a campaign, 3 a custom battle. ⚠ During normal play this reads 0 - the engine stamps it back to "nothing" as soon as a world finishes opening, and live-play paths test it for 0 to decide whether the game is actually running. Read-only for that reason. |
 | `path` | `string` | read-only | The descr_strat this world was opened from. |
-| `pirateSpawnValue` | `float` | read-only | Pirate spawn rate - LOWER spawns more. |
+| `pirateSpawnValue` | `float` | read/write | Pirate spawn rate - LOWER spawns more; the descr_strat default is 10. |
 | `portCount` | `int` | read-only | How many port buildings stand on the map. There is no port reference type yet, so they cannot be indexed. |
-| `rebellingCharactersActive` | `bool` | read/write | Whether characters can rebel. Writing true switches the feature on for good. |
+| `radarOverlayTexture` | `int` | read-only | The POLITICAL overlay - region colours and fog, the layer that actually changes. It is baked into a sub-rect of a shared atlas, so pair this with radarOverlayRect and draw it with UI.textureRect. -1 before the first bake. |
+| `radarReady` | `bool` | read-only | Whether that backdrop handle is real yet. |
+| `radarTexture` | `int` | read-only | The campaign radar's BACKDROP as an engine texture handle, for UI.imageFromTexture. That is radar_map2.tga on a page of its own - static campaign art, no politics and no fog. -1 outside a campaign or when the map ships none. |
+| `rebellingCharactersActive` | `bool` | read/write | Whether characters can rebel. A live gate both ways; characters that already rebelled stay rebels. |
 | `restrictAutoResolve` | `int` | read/write | Non-zero greys out autoresolve in the pre-battle scroll. Medieval II only. |
 | `roadCount` | `int` | read-only | How many roads the road manager holds. There is no road reference type yet. |
 | `romeSettlement` | `Settlement?` | read/write | The settlement the engine treats as Rome. |
 | `saveEnabled` | `int` | read/write | Non-zero allows saving. Medieval II only; reads 1 in Rome. |
 | `season` | `int` | read/write | The current season: 0 winter, 1 spring, 2 summer, 3 autumn. ⚠ Four seasons, and a campaign may run any number of turns per year - retail Medieval II had two, so a script written against the two-season numbering has to be re-read. |
-| `secondCount` | `float` | read-only | The same clock in seconds. |
+| `secondCount` | `float` | read/write | The same clock in seconds, rounded to a whole tick on a write. |
 | `settlementCount` | `int` | read-only | How many settlements exist in the campaign. |
 | `slaveFaction` | `Faction?` | read-only | The rebel faction every unowned settlement, brigand and pirate belongs to. |
 | `slaveFactionId` | `int` | read-only | The rebel faction's id, or -1 when the campaign has none. Read-only: repointing it orphans everything that was created as a slave. |
 | `speedUp` | `bool` | read/write | The sticky campaign speed-up - it accelerates a drawn campaign rather than skipping it. |
 | `startSeason` | `int` | read/write | The season the campaign started. |
 | `startYear` | `float` | read/write | The year the campaign started. |
-| `tickCount` | `int` | read-only | Strategy-map AI ticks processed so far. |
+| `tickCount` | `int` | read/write | Strategy-map AI ticks processed so far. The tick, millisecond and second counts are ONE clock: writing any of them moves all three. |
 | `timeInBattle` | `float` | read/write | Hours into the current battle day, 0-24. |
-| `timeOfDay` | `float` | read-only | The battle's start hour, which is what the weather period and the lighting environment were resolved from. |
-| `timescale` | `float` | read-only | Years per turn, from descr_strat. Medieval II only; 0 in Rome. |
-| `turnNumber` | `int` | read-only | How many turns the campaign has taken. Read-only: the turn counter and the calendar advance together. Move the date instead. |
+| `timeOfDay` | `float` | read/write | The battle's start hour, which is what the weather period, the lighting environment and "is this a night battle" were resolved from. Writable 0-24 between battles; refused while one is running. The battle setup re-stamps it from `timeInBattle`. |
+| `timescale` | `float` | read/write | Years per turn, from descr_strat. Medieval II only; 0 in Rome, which refuses the write. Must stay above 0 - the calendar divides by it - and it takes effect on the next date conversion and the next scheduled event. |
+| `turnNumber` | `int` | read/write | How many turns the campaign has taken. Writable FORWARD only - half the campaign keeps a snapshot of it and subtracts it later with unsigned arithmetic. The calendar does not move with it; set `year` too if the date matters. |
 | `valid` | `bool` | read-only | True while the object this reference names is still alive. Every other member of a dead reference reads null; reading one is never an error. |
 | `watchtowerCount` | `int` | read-only | How many watchtowers stand on the map. There is no watchtower reference type yet, so they cannot be indexed. |
 | `weather` | `Weather?` | read-only | The live weather block. |
-| `windSpeed` | `float` | read-only | Current wind speed. Re-interpolated from the weather keyframer every frame. |
+| `windSpeed` | `float` | read/write | Current wind speed. Writable - it rebuilds the wind velocity too - but only holds until the next gust re-rolls it. |
 | `winnerFactionId` | `int` | read/write | The faction id that won, or the invalid-faction value. Writing it RECORDS a winner; it does not end the campaign. Medieval II only. |
 | `year` | `float` | read/write | The current year. Writing it moves the calendar and NOT the turn counter. |
 
@@ -74,7 +77,7 @@ The campaign - the singleton the whole strategy game hangs off. There is exactly
 Campaign.battleDifficultyOf(factionId: int) -> int?
 ```
 
-A faction's battle difficulty. No setter: it is fixed at campaign start and the battle rules read it the moment a battle begins.
+A faction's battle difficulty.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -111,6 +114,26 @@ Test one diplomatic relation between two factions.
 | `second` | `Faction` |  |
 
 **Returns** `bool`
+
+### counters
+
+```
+Campaign.counters() -> string
+```
+
+Every live campaign-script counter as text, one "name = value" per line.
+
+**Returns** `string` — One line per counter.
+
+### current
+
+```
+Campaign.current() -> Campaign
+```
+
+The campaign singleton. Callable on the class as Campaign.current(); check isOpen before reading running campaign state.
+
+**Returns** `Campaign` — The existing campaign reference.
 
 ### diplomacyWith
 
@@ -230,6 +253,34 @@ A fort by index, 0-based.
 
 **Returns** `Fort?` — null when out of range.
 
+### getCounter
+
+```
+Campaign.getCounter(name: string) -> int?
+```
+
+Read a campaign-script counter (declare_counter / set_counter / inc_counter). Null when the counter was never declared - which is NOT the same as one sitting at 0.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | The counter name. |
+
+**Returns** `int?` — The counter value, or null.
+
+### getEventCounter
+
+```
+Campaign.getEventCounter(name: string) -> int?
+```
+
+Read an EVENT counter (set_event_counter - the store historic events and monitors bump), which is a separate namespace from the script counters getCounter reads. Null when it does not exist, which the engine's own read cannot tell from a counter sitting at 0.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | The counter name. |
+
+**Returns** `int?` — The counter value, or null.
+
 ### isExistingFaction
 
 ```
@@ -243,6 +294,21 @@ Whether this faction id is present in the campaign at all.
 | `factionId` | `int` |  |
 
 **Returns** `bool`
+
+### isForeverWar
+
+```
+Campaign.isForeverWar(first: Faction, second: Faction) -> bool
+```
+
+Whether an unordered faction pair is permanently locked at war.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `first` | `Faction` |  |
+| `second` | `Faction` |  |
+
+**Returns** `bool` — false for null, identical, or unlocked factions.
 
 ### isPlayableFaction
 
@@ -353,6 +419,26 @@ A port building by index, 0-based.
 
 **Returns** `Port?` — null when out of range.
 
+### radarBake
+
+```
+Campaign.radarBake() -> bool
+```
+
+Bake the political overlay now. The native radar does this from its own render(), which does not run while its HUD is out of focus - so a script HUD must call this or the overlay freezes at whatever it last was. Cheap when nothing is dirty.
+
+**Returns** `bool` — False outside a campaign.
+
+### radarOverlayRect
+
+```
+Campaign.radarOverlayRect() -> table?
+```
+
+Where in that atlas page the overlay sits, as { x, y, w, h } in texels.
+
+**Returns** `table?` — null before the first bake.
+
 ### raiseEvent
 
 ```
@@ -369,7 +455,7 @@ Raise an event message with a title and body you supply. `name` is the event PIC
 | `isChoice` | `bool` | optional; adds accept/decline buttons that bump <name>_accepted / _declined. Medieval II only. |
 | `x` | `int` | optional, -1 for no map position. Medieval II only. |
 | `y` | `int` | optional. Medieval II only. |
-| `factionIds` | `array` | optional list of faction ids; everybody when omitted. Medieval II only. |
+| `factionIds` | `array` | optional list of faction ids; everybody when omitted. |
 
 **Returns** `bool` — false when both title and body are empty.
 
@@ -387,6 +473,21 @@ A road by index, 0-based.
 
 **Returns** `Road?` — null when out of range.
 
+### setBattleDifficultyOf
+
+```
+Campaign.setBattleDifficultyOf(factionId: int, difficulty: int) -> bool
+```
+
+Set a faction's battle difficulty. The value is copied into an army as a battle is assembled, so a write lands on the NEXT battle and cannot change the rules of one already running.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `factionId` | `int` |  |
+| `difficulty` | `int` | a DIFFICULTY value. |
+
+**Returns** `bool` — false for an out-of-range id or difficulty.
+
 ### setCampaignDifficultyOf
 
 ```
@@ -401,6 +502,54 @@ Set a faction's campaign difficulty.
 | `difficulty` | `int` | a DIFFICULTY value. |
 
 **Returns** `bool` — false for an out-of-range id or difficulty.
+
+### setCounter
+
+```
+Campaign.setCounter(name: string, value: int) -> bool
+```
+
+Write a campaign-script counter, declaring it first if it is new - the same path set_counter takes in a campaign script, so monitors watching it fire as normal. False when there is no campaign scope.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | The counter name. |
+| `value` | `int` | The new value. |
+
+**Returns** `bool` — True if it was written.
+
+### setEventCounter
+
+```
+Campaign.setEventCounter(name: string, value: int) -> bool
+```
+
+Write an EVENT counter, creating it if new - the same path set_event_counter takes in a campaign script, so the monitors watching it wake as normal.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | The counter name. |
+| `value` | `int` | The new value. |
+
+**Returns** `bool` — True if it was written.
+
+### setForeverWar
+
+```
+Campaign.setForeverWar(first: Faction, second: Faction, enabled: bool) -> bool
+```
+
+Enable or disable a permanent war lock for an unordered faction pair. Enabling declares war immediately when both factions are alive. Disabling removes only the lock and leaves the current war active.
+
+The lock deliberately overrides the engine's own war guards: in Rome it puts two Roman factions at war before the civil war, and in Medieval II it puts an AI Pope at war with a co-religionist - which also triggers the Papacy's excommunication of that faction.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `first` | `Faction` |  |
+| `second` | `Faction` |  |
+| `enabled` | `bool` |  |
+
+**Returns** `bool` — false for null or identical factions, or if war could not be declared.
 
 ### setStance
 

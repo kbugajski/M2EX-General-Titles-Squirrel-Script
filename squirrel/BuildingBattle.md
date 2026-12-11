@@ -2,7 +2,7 @@
 
 *Squirrel (house API) · type*
 
-A building inside a settlement battle - a wall segment, a tower, a gate, a plaza building. Generation-counted, so one that was destroyed reads dead rather than as freed memory.
+A building inside a settlement battle - a wall segment, a tower, a gate, a plaza building. Generation-counted, so one that was destroyed reads dead rather than as freed memory. Battle only.
 
 [← index](../README.md)
 
@@ -12,23 +12,24 @@ A building inside a settlement battle - a wall segment, a tower, a gate, a plaza
 | --- | --- | --- | --- |
 | `alliance` | `int` | read/write | Which side holds it. Writing a gate also swings it to match the new owner. |
 | `breached` | `bool` | read/write | Whether this wall has been breached. Writing sets the flag only; the hole comes from damage. Medieval II only. |
-| `controllingUnit` | `Unit?` | read-only | The unit manning this tower, or null. Medieval II only. |
-| `dockable` | `bool` | read-only | Whether a siege tower or ladder can dock against it. Medieval II only. |
+| `controllingUnit` | `Unit?` | read-only | The unit manning this tower, or null. Medieval II only. Not writable: manning a tower moves the unit's soldiers onto its firing slots and arms it from their stats. |
+| `displayName` | `string` | read-only | Its localised name - a gate answers with its gate name. |
+| `dockable` | `bool` | read/write | Whether a siege tower or ladder can dock against it. Medieval II only. Writable on Medieval II. It only says whether engines may TRY - the per-engine docking check still has the final say. |
 | `faction` | `Faction?` | read/write | The owning faction. |
 | `factionId` | `int` | read/write | The owning faction's id. |
-| `fireDamage` | `float` | read-only | Accumulated fire damage. |
-| `fireLevel` | `float` | read-only | How far the fire has taken hold. |
+| `fireDamage` | `float` | read/write | Accumulated fire damage. Writable: the fraction of a hit point the fire still owes, which the next burn step accumulates on. |
+| `fireLevel` | `float` | read/write | How far the fire has taken hold. Writable: how fiercely it burns, 0..1, and the damage each step does is proportional to it. It does not set the building alight - `isBurning` does. |
 | `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
-| `health` | `int` | read-only | Its remaining health. |
-| `index` | `int` | read-only | Its index in its residence's building list. |
-| `isBurning` | `bool` | read-only | Whether it is on fire. |
-| `maxHealth` | `int` | read-only | Its full health. |
-| `perimeter` | `int` | read-only | Which wall ring it is on, or -1. Medieval II only. |
-| `posX` | `float` | read-only | Its position. x and z are the ground plane, y is the height. |
-| `posY` | `float` | read-only | Its height. |
-| `posZ` | `float` | read-only | Its position. |
-| `residence` | `BattleResidence?` | read-only | The settlement or fort it belongs to. |
-| `type` | `int` | read-only | 0 ambient, 1 major, 2 wall, 3 tower, 4 gate, 5 gatehouse (Medieval II only). |
+| `health` | `int` | read/write | Its remaining health. Writable DOWNWARDS only, through the engine's own damage path, so each damage-level transition runs. Battle buildings do not repair, so raising it is refused. |
+| `index` | `int` | read-only | Its index in its residence's building list. Not writable: it is where the building was FOUND in its residence's list, not a stored field. |
+| `isBurning` | `bool` | read/write | Whether it is on fire. Writable both ways: true ignites at full intensity, false runs the engine's own extinguish. Refused, with a reason, when the building type is not flammable. NOTE: the ports differ on what true costs the building. Medieval II's ignite() takes the intensity, so it really is fully ablaze and about thirty seconds from destruction; Rome's discards it and the building starts smouldering from zero, building up at its flammability's own rate. |
+| `maxHealth` | `int` | read/write | Its full health. Writable: this building's own maximum, not the shared description's. It may not be set below the current health, which would wrap the damage percentage. |
+| `perimeter` | `int` | read-only | Which wall ring it is on, or -1. Medieval II only. Not writable: it reports which perimeter's list the building is IN, and the index alone would disagree with that list and its counts. |
+| `posX` | `float` | read-only | Its position. x and z are the ground plane, y is the height. Not writable: a battle building's position is baked into its collision hull, docking points and traversable-network node when it is built. |
+| `posY` | `float` | read-only | Its height. Not writable: a battle building's position is baked into its collision hull, docking points and traversable-network node when it is built. |
+| `posZ` | `float` | read-only | Its position. Not writable: a battle building's position is baked into its collision hull, docking points and traversable-network node when it is built. |
+| `residence` | `BattleResidence?` | read-only | The settlement or fort it belongs to. Not writable: it says which residence's list the building is in, and the residence holds the pointer back. |
+| `type` | `int` | read-only | 0 ambient, 1 major, 2 wall, 3 tower, 4 gate, 5 gatehouse (Medieval II only). Not writable: the type is the building's concrete class, returned by a virtual. |
 | `valid` | `bool` | read-only | True while the object this reference names is still alive. Every other member of a dead reference reads null; reading one is never an error. |
 
 ## Methods
@@ -59,7 +60,7 @@ Its descr_walls record, as a read-only table: name, flammability, impactDamage, 
 BuildingBattle.towerStats(index: int) -> table?
 ```
 
-One firing level of a tower or gatehouse, 0-based, as a read-only table: fireAngle (a cosine, not degrees), slotYawMin/Max, slotPitchMin/Max, reloadMs, reloadMsFlaming. Medieval II only.
+One firing level of a tower or gatehouse, 0-based, as a read-only table: fireAngle (a cosine, not degrees), slotYawMin/Max, slotPitchMin/Max, reloadMs, reloadMsFlaming, and `attack` - the weapon block it shoots with (isMissile, isFire, isArmourPiercing, attack, charge, ammo, range, damageType, projectile, ...). Medieval II only.
 
 | Parameter | Type | Description |
 | --- | --- | --- |

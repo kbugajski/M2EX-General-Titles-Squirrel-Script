@@ -48,6 +48,16 @@ Campaign-map game speed multiplier.
 
 **Returns** `int` — The multiplier.
 
+### classicControls
+
+```
+game.options.classicControls() -> bool
+```
+
+Is the classic mouse and cursor-action scheme selected rather than the modern one.
+
+**Returns** `bool` — True for classic.
+
 ### disableEvents
 
 ```
@@ -65,6 +75,46 @@ game.options.fogOfWar() -> bool
 ```
 
 Is fog of war on.
+
+**Returns** `bool` — True when on.
+
+### hotseatMode
+
+```
+game.options.hotseatMode() -> int
+```
+
+The hotseat player mode: 0 off, and the playable-factions mode is what turns the (Human) / (Computer) marker on in the strat tooltips.
+
+**Returns** `int` — The mode ordinal.
+
+### keyset
+
+```
+game.options.keyset() -> int
+```
+
+Index of the active keyset in descr_shortcuts.txt's list. Reads -1 until the shortcuts file has been read and the saved choice resolved.
+
+**Returns** `int` — The index, or -1 before the keysets are loaded.
+
+### keysetCount
+
+```
+game.options.keysetCount() -> int
+```
+
+How many keysets descr_shortcuts.txt defined.
+
+**Returns** `int` — The count, 0 before they are loaded.
+
+### labelSettlements
+
+```
+game.options.labelSettlements() -> bool
+```
+
+Is the 'label all settlements' map preference on.
 
 **Returns** `bool` — True when on.
 
@@ -134,6 +184,22 @@ Set the campaign-map game speed multiplier. 0 or less is refused: it hangs the c
 
 **Returns** `bool` — True when the write happened.
 
+### setClassicControls
+
+```
+game.options.setClassicControls(classic: bool) -> bool
+```
+
+Choose the classic or the modern mouse and cursor-action scheme.
+
+The cursor-action database is loaded once at startup, so a write here does not reload it; what it does move is the mouse-control scheme, rebuilt whenever the battle or campaign interface is constructed. Not saved.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `classic` | `bool` | True for the classic scheme. |
+
+**Returns** `bool` — True when the write happened.
+
 ### setDisableEvents
 
 ```
@@ -162,6 +228,34 @@ Turn fog of war on or off.
 
 **Returns** `bool` — True when the write happened.
 
+### setKeyset
+
+```
+game.options.setKeyset(index: int) -> bool
+```
+
+Select a keyset by index. An index outside the loaded list is refused rather than clamped. The game persists the choice itself.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `index` | `int` | 0 to keysetCount() - 1. |
+
+**Returns** `bool` — True when the write happened.
+
+### setLabelSettlements
+
+```
+game.options.setLabelSettlements(enabled: bool) -> bool
+```
+
+Turn the 'label all settlements' preference on or off.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `enabled` | `bool` | New state. |
+
+**Returns** `bool` — True when the write happened.
+
 ### setMaxSoldiersOnBattlefield
 
 ```
@@ -173,6 +267,20 @@ Set the soldier cap for a battle.
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `cap` | `int` | New cap. |
+
+**Returns** `bool` — True when the write happened.
+
+### setShortCampaign
+
+```
+game.options.setShortCampaign(short: bool) -> bool
+```
+
+Choose the short or the long victory condition. A FRONT-END setting: the faction takes its win condition once, at campaign start, so this affects the next campaign started and not the running one. Not saved.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `short` | `bool` | True for the short condition. |
 
 **Returns** `bool` — True when the write happened.
 
@@ -203,6 +311,16 @@ Set the unit size bucket.
 | `bucket` | `int` | Bucket ordinal. |
 
 **Returns** `bool` — True when the write happened.
+
+### shortCampaign
+
+```
+game.options.shortCampaign() -> bool
+```
+
+Is the short victory condition selected rather than the long one.
+
+**Returns** `bool` — True for short.
 
 ### skipAiFactions
 

@@ -21,12 +21,14 @@ Everything here is live and shared - a write changes the type for every unit of 
 | `canSwim` | `bool` | read/write | Can swim rivers. |
 | `canWithdraw` | `bool` | read/write | Can withdraw from the field. |
 | `cardImage` | `string` | read/write | Unit card image name. |
+| `cardPicDir` | `string?` | read/write | Directory the unit card is looked up in, AHEAD of the faction directory. Medieval II only; null in Rome, whose record has no per-unit card directory. cardPath() already applies it - this is the raw field. |
 | `category` | `int` | read/write | UNIT_CATEGORY. Changing it re-routes the attack and defence slots. |
 | `chargeDistance` | `float` | read/write | Metres at which the unit begins its charge. |
 | `description` | `string` | read/write | The long description. |
 | `dictionary` | `string` | read/write | The string-table key the localised strings and both images derive from. |
 | `discipline` | `int` | read/write | UNIT_DISCIPLINE. |
 | `displayName` | `string` | read/write | The displayed unit name. Setting it needs no data/text entry. |
+| `enduringFortitude` | `bool` | read/write | Limits each soldier to 1 hit point lost per battle-second. |
 | `extrasCount` | `int` | read-only | Animals or engines attached to the unit. |
 | `fatigueModifier` | `int` | read/write | Fatigue modifier, -20..20. |
 | `fearless` | `bool` | read/write | Ignores fear; morale pins at high. |
@@ -35,16 +37,23 @@ Everything here is live and shared - a write changes the type for every unit of 
 | `generalUnit` | `bool` | read/write | Can be a general's bodyguard. |
 | `generalUnitUpgrade` | `bool` | read/write | The post-reform bodyguard. |
 | `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
+| `hardyLevel` | `int` | read/write | Fatigue points subtracted per update (0..123); hardy_x in EDU. |
 | `health` | `int` | read/write | Hit points per soldier. |
 | `height` | `float` | read/write | Soldier height. |
 | `hideAnywhere` | `bool` | read/write | Can hide on any terrain. |
 | `hideForest` | `bool` | read/write | Can hide in forest. |
 | `hideLongGrass` | `bool` | read/write | Can hide in long grass. |
+| `immuneArrows` | `bool` | read/write | Arrows and bolts cause no damage or impact reaction. |
+| `immuneFire` | `bool` | read/write | Fire attacks and fiery effects cause no damage or impact reaction. |
 | `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
 | `infiniteAmmo` | `bool` | read/write | Never runs out of missiles. |
 | `infoImage` | `string` | read/write | Unit information image name. |
+| `infoPicDir` | `string?` | read/write | Directory the information image is looked up in. Medieval II only; infoPath() already applies it. |
+| `lifeSteal` | `bool` | read/write | Soldiers with lifesteal regain 1 lost HP per enemy soldier killed, capped at the killer's starting health. |
 | `mass` | `float` | read/write | Soldier mass; drives shoving and knockback. |
 | `mercenary` | `bool` | read/write | Hired from a pool rather than recruited. |
+| `monsterEffect` | `int` | read/write | Explicit signed attack bonus against monsters. Defaults to zero. |
+| `monsterProfile` | `string` | read/write | Creature body profile in descr_monsters.txt. |
 | `morale` | `int` | read/write | Flat morale bonus. |
 | `mount` | `Mount?` | read-only | The descr_mount record this unit rides, or null when it rides none. The record is shared: every unit type naming the same mount sees the same object, so a write through it changes them all. `mountName` is the same thing by name. |
 | `mountName` | `string` | read/write | The descr_mount record this cavalry rides, by name. |
@@ -59,15 +68,18 @@ Everything here is live and shared - a write changes the type for every unit of 
 | `recruitCost` | `int` | read/write | Recruitment cost in denarii. |
 | `recruitPoints` | `int` | read/write | Recruitment points the unit costs to raise. |
 | `recruitPriorityOffset` | `int` | read/write | Campaign AI recruitment bias. |
+| `resistanceProjectiles` | `bool` | read/write | Adds 10 effective armour against arrows and bolts. |
 | `roughPowerPerMan` | `float` | read/write | The engine's rough combat power per man. Derived; a write biases the campaign AI until the next recalculation. |
 | `roughPowerTotal` | `float` | read/write | Rough combat power for the whole unit. |
 | `sandModifier` | `int` | read/write | Combat modifier on sand. |
 | `scrubModifier` | `int` | read/write | Combat modifier on scrubland. |
 | `seaFaring` | `bool` | read/write | Travels by sea without a ship. |
 | `secondaryAnim` | `string?` | read-only | Secondary-weapon skeleton. Null in Rome. |
+| `shielded` | `bool` | read/write | Adds 5 effective shield defence against ranged attacks. |
 | `shortDescription` | `string` | read/write | The one-line tooltip description. |
 | `singleEntity` | `bool` | read/write | Lone hero: the soldier count is the total. |
 | `slave` | `bool` | read/write | Spawns in revolts where it can be recruited. |
+| `slightlyHardy` | `bool` | read/write | Legacy stamina level 1. |
 | `snowModifier` | `int` | read/write | Combat modifier in snow. |
 | `soldierCount` | `int` | read/write | Men in a normal-size unit, before the size multiplier. |
 | `soldierModel` | `string` | read/write | The battle model the soldiers use. Setting it re-binds the model and is refused mid-battle. |
@@ -161,6 +173,35 @@ The attack value of one weapon slot.
 
 **Returns** `int?` — Null when the slot does not exist in this port.
 
+### attackFlag
+
+```
+UnitType.attackFlag(slot: int, flag: int) -> bool?
+```
+
+One boolean property of a weapon slot. `isMissile` and `isArmourPiercing` are the same two flags spelled out; this reaches all fourteen, including the `valid` bit the engine's own stat display tests before it reads the engine, mount or animal block, and `precursor`, without which a javelin unit reads as pure melee.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `slot` | `int` | Enum.AttackSlot: 0 primary, 1 secondary, 2 engine secondary, 3 engine, 4 mount, 5 animal. |
+| `flag` | `int` | Enum.AttackFlag. |
+
+**Returns** `bool?` — Null when the slot or the flag does not exist in this port. False means the slot exists and does not carry the flag.
+
+### cardPath
+
+```
+UnitType.cardPath(factionName: string) -> string
+```
+
+The unit card's resolved file path for a faction, or empty when nothing resolves. The engine does the whole lookup - the record's own card dir, then the faction directory, then all / mercs - so script never has to guess at it.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `factionName` | `string` |  |
+
+**Returns** `string`
+
 ### charge
 
 ```
@@ -232,6 +273,34 @@ Whether a faction may field this type.
 
 **Returns** `bool`
 
+### hasProjectile
+
+```
+UnitType.hasProjectile(slot: int) -> bool
+```
+
+Whether a weapon slot fires a projectile at all. False for a melee slot, and for a slot this port does not have.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `slot` | `int` | 0 primary, 1 secondary, 2 engine secondary, 3 engine, 4 mount, 5 animal. |
+
+**Returns** `bool`
+
+### infoPath
+
+```
+UnitType.infoPath(factionName: string) -> string
+```
+
+As cardPath, for the larger unit information image.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `factionName` | `string` |  |
+
+**Returns** `string`
+
 ### isArmourPiercing
 
 ```
@@ -269,6 +338,132 @@ UnitType.isValid() -> bool
 The `valid` property, for callers who prefer a call.
 
 **Returns** `bool` — True while the object is still alive.
+
+### projectileAccuracy
+
+```
+UnitType.projectileAccuracy(slot: int) -> float?
+```
+
+Accuracy scaler against troops. 1.0 is the descr_projectile default.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `slot` | `int` |  |
+
+**Returns** `float?`
+
+### projectileAccuracyVsBuildings
+
+```
+UnitType.projectileAccuracyVsBuildings(slot: int) -> float?
+```
+
+Accuracy scaler against buildings.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `slot` | `int` |  |
+
+**Returns** `float?`
+
+### projectileAccuracyVsTowers
+
+```
+UnitType.projectileAccuracyVsTowers(slot: int) -> float?
+```
+
+Accuracy scaler against towers. Medieval II only - Rome's projectile record has no separate tower scaler and reads null there.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `slot` | `int` |  |
+
+**Returns** `float?`
+
+### projectileAffectedByRain
+
+```
+UnitType.projectileAffectedByRain(slot: int) -> bool?
+```
+
+Rain suppresses this projectile - gunpowder and fire arrows.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `slot` | `int` |  |
+
+**Returns** `bool?`
+
+### projectileBodyPiercing
+
+```
+UnitType.projectileBodyPiercing(slot: int) -> bool?
+```
+
+The projectile punches through a man and carries on. Medieval II only; null in Rome.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `slot` | `int` |  |
+
+**Returns** `bool?`
+
+### projectileDamage
+
+```
+UnitType.projectileDamage(slot: int) -> int?
+```
+
+descr_projectile's `damage`: the damage dealt to BUILDINGS, not to men.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `slot` | `int` |  |
+
+**Returns** `int?`
+
+### projectileDamageToTroops
+
+```
+UnitType.projectileDamageToTroops(slot: int) -> int?
+```
+
+Hit points removed from a soldier the projectile lands on.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `slot` | `int` |  |
+
+**Returns** `int?`
+
+### projectileFiery
+
+```
+UnitType.projectileFiery(slot: int) -> bool?
+```
+
+The projectile burns: sets things alight and frightens horses.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `slot` | `int` |  |
+
+**Returns** `bool?`
+
+### projectileName
+
+```
+UnitType.projectileName(slot: int) -> string?
+```
+
+The descr_projectile name the slot fires. Read-only: the name is the key the projectile database and every other unit's weapon resolve through, so moving it would unhook them.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `slot` | `int` |  |
+
+**Returns** `string?` — Null for a melee slot.
 
 ### range
 
@@ -374,6 +569,22 @@ Set the attack value of one weapon slot. The staged slot the loader routes from 
 
 **Returns** `bool`
 
+### setAttackFlag
+
+```
+UnitType.setAttackFlag(slot: int, flag: int, on: bool) -> bool
+```
+
+Set one boolean property of a weapon slot. Writing `valid` desyncs the engine's own stat routing, which derives it - leave that one alone.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `slot` | `int` | Enum.AttackSlot. |
+| `flag` | `int` | Enum.AttackFlag. |
+| `on` | `bool` |  |
+
+**Returns** `bool`
+
 ### setCharge
 
 ```
@@ -450,13 +661,148 @@ Grant or revoke a faction's ownership. Edits the ownership token list, which is 
 
 **Returns** `bool`
 
+### setProjectileAccuracy
+
+```
+UnitType.setProjectileAccuracy(slot: int, value: float) -> bool
+```
+
+Set the accuracy scaler against troops. The record is shared by every unit whose weapon names this projectile.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `slot` | `int` |  |
+| `value` | `float` |  |
+
+**Returns** `bool`
+
+### setProjectileAccuracyVsBuildings
+
+```
+UnitType.setProjectileAccuracyVsBuildings(slot: int, value: float) -> bool
+```
+
+Set the accuracy scaler against buildings.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `slot` | `int` |  |
+| `value` | `float` |  |
+
+**Returns** `bool`
+
+### setProjectileAccuracyVsTowers
+
+```
+UnitType.setProjectileAccuracyVsTowers(slot: int, value: float) -> bool
+```
+
+Set the accuracy scaler against towers. Medieval II only.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `slot` | `int` |  |
+| `value` | `float` |  |
+
+**Returns** `bool`
+
+### setProjectileAffectedByRain
+
+```
+UnitType.setProjectileAffectedByRain(slot: int, on: bool) -> bool
+```
+
+Set whether rain suppresses this projectile.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `slot` | `int` |  |
+| `on` | `bool` |  |
+
+**Returns** `bool`
+
+### setProjectileBodyPiercing
+
+```
+UnitType.setProjectileBodyPiercing(slot: int, on: bool) -> bool
+```
+
+Set the body-piercing flag. Medieval II only.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `slot` | `int` |  |
+| `on` | `bool` |  |
+
+**Returns** `bool`
+
+### setProjectileDamage
+
+```
+UnitType.setProjectileDamage(slot: int, value: int) -> bool
+```
+
+Set the damage dealt to buildings.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `slot` | `int` |  |
+| `value` | `int` |  |
+
+**Returns** `bool`
+
+### setProjectileDamageToTroops
+
+```
+UnitType.setProjectileDamageToTroops(slot: int, value: int) -> bool
+```
+
+Set the damage dealt to men.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `slot` | `int` |  |
+| `value` | `int` |  |
+
+**Returns** `bool`
+
+### setProjectileFiery
+
+```
+UnitType.setProjectileFiery(slot: int, on: bool) -> bool
+```
+
+Set the fiery flag.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `slot` | `int` |  |
+| `on` | `bool` |  |
+
+**Returns** `bool`
+
+### setProjectileFrom
+
+```
+UnitType.setProjectileFrom(slot: int, sourceSlot: int) -> bool
+```
+
+Point one weapon slot at the projectile another slot fires. Assigning by name is not possible: a script has no way to name a descr_projectile record that is not already somebody's weapon.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `slot` | `int` | The slot to change. |
+| `sourceSlot` | `int` | The slot whose projectile to copy. |
+
+**Returns** `bool` — False when either slot is invalid or the source has no projectile.
+
 ### setRange
 
 ```
 UnitType.setRange(slot: int, value: int) -> bool
 ```
 
-Set the range of one weapon slot.
+Set the range of one weapon slot, in whole metres. 0 to 1023 (0 to 511 on Rome); 0 is what a melee slot carries. Pulls the slot's minimum range down with it when that would otherwise end up above the maximum.
 
 | Parameter | Type | Description |
 | --- | --- | --- |

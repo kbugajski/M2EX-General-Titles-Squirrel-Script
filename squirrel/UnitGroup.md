@@ -2,7 +2,7 @@
 
 *Squirrel (house API) · type*
 
-A battle unit group. Groups are pre-allocated slots on an army, so a reference is (army, slot, the slot's reuse counter): it goes stale when the army dies and also when the slot is handed to a different group, so a reference held across a disband reads null rather than naming the new group.
+A battle unit group. Groups are pre-allocated slots on an army, so a reference is (army, slot, the slot's reuse counter): it goes stale when the army dies and also when the slot is handed to a different group, so a reference held across a disband reads null rather than naming the new group. Battle only.
 
 [← index](../README.md)
 
@@ -11,22 +11,24 @@ A battle unit group. Groups are pre-allocated slots on an army, so a reference i
 | Name | Type | Access | Description |
 | --- | --- | --- | --- |
 | `angle` | `float` | read/write | The group's facing, degrees. |
-| `automationType` | `int` | read-only | The active automation order: 0 none, 1 defend, 2 attack. |
-| `defendRadius` | `float` | read-only | Radius of the defended area. |
-| `defendX` | `float` | read-only | Centre of the defended area. |
+| `automationType` | `int` | read-only | The ACTIVE automation order: 0 none, 1 defend, 2 attack. Read-only for a real reason: it is the snapshot the running automation task built its objective, target settlement, crossing and hill from, and nothing re-derives it - editing it would leave the objective naming somewhere else. Write pendingAutomationType, which the task adopts at its next evaluation. |
+| `defendRadius` | `float` | read-only | Radius of the defended area. Read-only - pendingDefendRadius is the one to write. |
+| `defendX` | `float` | read-only | Centre of the defended area. Read-only - pendingDefendX is the one to write. |
 | `defendY` | `float` | read-only | See defendX. |
-| `formationUnitCount` | `int` | read-only | Units the group's FORMATION holds. Lags the other two until the next reshuffle. |
-| `formedCount` | `int` | read-only | Units following the group's formation. |
+| `formationIndex` | `int` | read-only | Which group formation this group is in, as the index the eight formation buttons use - the read half of that row. |
+| `formationUnitCount` | `int` | read-only | Units the group's FORMATION holds. Lags the other two until the next reshuffle. Read-only, as formedCount. |
+| `formedCount` | `int` | read-only | Units following the group's formation. Read-only: membership changes one unit at a time through addUnit / removeUnit, and which list a member sits in depends on whether it is still following the formation. |
 | `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
-| `independantCount` | `int` | read-only | Units that have been given their own orders and broken off. |
+| `independantCount` | `int` | read-only | Units that have been given their own orders and broken off. Read-only, as formedCount. |
 | `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
+| `isAutomated` | `bool` | read-only | Whether the battle AI is driving this group - the read half of the AI-link button. This is the MODEL's answer; the native button reads a UI mirror that records the order sent rather than whether it took. |
 | `label` | `string` | read/write | The battle-script label this group was defined under, "" for none. It is the DSL's own label table, so a name set here is what the `unit_group_*` script commands resolve. |
-| `pendingAutomationType` | `int` | read-only | The pending automation order, promoted by the automation task. |
-| `pendingDefendRadius` | `float` | read-only | See pendingAutomationType. |
-| `pendingDefendX` | `float` | read-only | See pendingAutomationType. |
-| `pendingDefendY` | `float` | read-only | See pendingAutomationType. |
-| `pendingTargetUnit` | `Unit?` | read-only | See pendingAutomationType. |
-| `targetUnit` | `Unit?` | read-only | The unit the group is automating an attack on. |
+| `pendingAutomationType` | `int` | read/write | The pending automation order, promoted by the automation task: 0 none, 1 defend, 2 attack. Writable, through the same engine calls automate / automateAttack / automateDefend use - automation is switched on first if it is off. Writing 1 keeps whatever centre and radius are already staged; writing 2 needs pendingTargetUnit set first; writing 0 turns automation off. |
+| `pendingDefendRadius` | `float` | read/write | Radius of the pending defended area; must be greater than zero. See pendingDefendX. |
+| `pendingDefendX` | `float` | read/write | Centre of the pending defended area. ⚠ Writing any of the three defend fields makes the pending order a DEFEND one, whatever it was. |
+| `pendingDefendY` | `float` | read/write | See pendingDefendX. |
+| `pendingTargetUnit` | `Unit?` | read/write | The unit the pending order will attack. Writing it stages an ATTACK order on that unit. |
+| `targetUnit` | `Unit?` | read-only | The unit the group is automating an attack on. Read-only - pendingTargetUnit is the one to write. |
 | `valid` | `bool` | read-only | True while the object this reference names is still alive. Every other member of a dead reference reads null; reading one is never an error. |
 | `x` | `float` | read/write | The centre of the group's front rank. |
 | `y` | `float` | read/write | See x. |

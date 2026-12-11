@@ -11,7 +11,8 @@ A settlement - a city, a town or a castle. Held as a generation-counted handle, 
 | Name | Type | Access | Description |
 | --- | --- | --- | --- |
 | `aiProductionController` | `RegionProductionAi?` | read-only | The AI's production slot for this settlement's region, under its owner. Read-only: the slot is addressed by (faction, region), not held as a pointer. |
-| `army` | `Army?` | read-only | The garrison stack. Immutable - moving a stack is the army surface's job. |
+| `army` | `Army?` | read/write | The garrison stack. Writing installs an existing stack as the garrison: every named general and travelling character walks onto this tile first, then the engine's install_new_garrison attaches the stack, picks the governor and turns the rest into visitors. Refused for a navy, for a settlement that already has a garrison, for an army of another faction (that is a capture - use changeOwner), for an army already garrisoning somewhere else, and when there is not room for the units or the agents. |
+| `bannerSymbol` | `string` | read/write | The banner symbol this settlement's GARRISON flies, named as it was registered with game.models.addBanner, or "" for the faction's own. An empty settlement draws the culture symbol instead and shows no banner at all, so nothing appears until a unit is inside. Saved. |
 | `bannerX` | `float` | read/write | Cosmetic strat position, x. |
 | `bannerY` | `float` | read/write | Cosmetic strat position, y. |
 | `bannerZ` | `float` | read/write | Cosmetic strat position, height. |
@@ -22,17 +23,19 @@ A settlement - a city, a town or a castle. Held as a generation-counted handle, 
 | `displayName` | `string` | read/write | The name shown to the player. |
 | `fortificationLevel` | `int` | read-only | The current wall tier. |
 | `foundingConversionRate` | `float` | read/write | Conversion rate towards the founding faith. Medieval II only. |
+| `fowVisible` | `bool` | read-only | Whether the local player has discovered this settlement under fog of war. |
+| `games` | `bool` | read-only | Whether the settlement is currently running games. Medieval II only. |
 | `gatesOpen` | `bool` | read/write | Whether the gates are open for the next battle. |
 | `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
 | `governor` | `Character?` | read/write | The governing character. Writing appoints; writing null makes the current one leave the post. |
 | `governorYearsInPost` | `int` | read/write | Consecutive years the governor has held the post. |
-| `harvestSuccess` | `int` | read-only | Last turn's harvest status. Medieval II only. |
+| `harvestSuccess` | `int` | read/write | Last turn's harvest status, 0 poor .. 3 excellent. A turn-boundary snapshot; the live harvest is a world-wide roll, so this is the only harvest a script can move. Medieval II only. |
 | `hasPort` | `bool` | read-only | Whether it has a port. |
-| `holdoutTurns` | `int` | read-only | How many more turns it can resist. Computed on demand, so read-only. |
+| `holdoutTurns` | `int` | read-only | How many more turns it can resist. Added up on demand from the settlement level, the wall level, the governor's piety, the plague and the food_reserves capability, so there is nothing to write. |
 | `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
 | `isCapital` | `bool` | read/write | Whether this is the owner's capital. Writing true moves the capital here; writing false is refused. |
-| `isCastle` | `bool` | read/write | Whether this is a castle. Writing runs the real city/castle conversion. Medieval II only. |
-| `isMinorSettlement` | `bool` | read-only | Always false: a region holds exactly one settlement, so there are no minor settlements. |
+| `isCastle` | `bool` | read/write | Whether this is a castle. Writing runs the real city/castle conversion. Medieval II only. (The Lua row reports 0/1 instead, for EOP parity; this api keeps the boolean.) |
+| `isMinorSettlement` | `bool` | read-only | Whether this is a SECONDARY settlement - one standing in a region whose main settlement is somebody else. Derived from the region's binding, so it can never disagree with what the region points at. Read-only: the role is the region's binding, not a flag here, and moving it means moving region ownership and the region's resources, trade links and listeners with it. Found a secondary directly with Faction.foundSettlement instead. |
 | `lastGovernor` | `Character?` | read/write | Last year's governor. |
 | `lastHordeFactionId` | `int` | read/write | Faction id of the last horde that resettled here. |
 | `level` | `int` | read/write | 0 village .. 5 huge city. Writing upwards runs the real upgrade per tier; downwards is refused. |
@@ -42,35 +45,42 @@ A settlement - a city, a town or a castle. Held as a generation-counted handle, 
 | `plagueDeaths` | `int` | read/write | Civilians the plague has killed here. |
 | `plagueTurns` | `int` | read/write | Turns the plague has been here. |
 | `plagued` | `bool` | read/write | Whether the plague is here. Writing sets the state; it does not roll the spread. |
-| `planFactionId` | `int` | read-only | The faction whose town plan and models this settlement wears. Immutable - only a culture conversion moves it. |
+| `planFactionId` | `int` | read/write | The faction whose town plan, fortification models and card art this settlement wears. Writable to the settlement's OWN owner, which runs the engine's culture conversion - models, fog-of-war object and strat terrain all re-stamped. A third faction is refused. |
 | `population` | `int` | read/write | The population. Writing clamps to the level minimum and posts the change to the faction score. |
 | `populationAtSiegeStart` | `int` | read/write | The population when the siege began. |
+| `populationBase` | `int` | read-only | The base population the mechanics reckon this settlement's CURRENT level from. A property of the level (and on Medieval II of whether this is a castle), not a per-turn number - it changes only when the settlement upgrades. |
+| `populationMax` | `int` | read-only | A SOFT cap, not a ceiling, and the name is the engine's rather than a promise. The engine uses it two ways: the "is this settlement at maximum" test compares the population against this value, but the turn update clamps the population to THREE TIMES it - so a thriving settlement sits above its own "maximum" for most of a campaign. Treat it as the point growth is meant to stop being rewarded, not as the largest population possible. |
+| `populationMin` | `int` | read-only | The lowest population this settlement's CURRENT level is allowed to fall to. This one IS a hard floor - the turn update clamps to it, and so does writing population. |
+| `populationUpgradeThreshold` | `int` | read-only | The population this settlement's CURRENT level has to reach before it can upgrade to the next one. With population and populationBase this is the whole upgrade progress bar. |
 | `port` | `Port?` | read/write | The settlement's port. Writing attaches it (null detaches); refused for a port another settlement already owns. |
 | `portAdmiral` | `Character?` | read/write | The admiral commanding the settlement's navy. |
-| `previousOwnerId` | `int` | read-only | Faction id of the previous owner. |
-| `provokedRebellion` | `bool` | read-only | ⚠ Always false - nothing marks a provoked revolt apart from a natural one. |
+| `previousOwnerId` | `int` | read/write | Faction id of the previous owner, or -1 when it has never changed hands. Writing rewrites the record only - changeOwner performs a real handover and sets this along the way. |
 | `publicHealth` | `int` | read-only | Not a separate value any more; reads 100. Health is a public-order and growth pip, computed from buildings. |
-| `publicOrderLastTurn` | `int` | read-only | Last turn's public order. A snapshot. |
+| `publicOrderLastTurn` | `int` | read/write | Last turn's public order. A turn-boundary snapshot; a write holds until the next end of round overwrites it. |
+| `races` | `bool` | read-only | Whether the settlement is currently running races. Medieval II only. |
 | `readyToSurrender` | `bool` | read/write | Whether it will give up if the siege continues. |
+| `rebelEntry` | `RebelFaction?` | read/write | The descr_rebel_factions entry a rebel-held settlement carries - its localised name (rebels.displayName) is the "(Brigands)" the map labels show. Null when not rebel-held. Distinct from subFactionId, which the setter leaves alone. |
 | `rebelFactionChance` | `int` | read/write | The settlement's rebelliousness. |
 | `recruitCapabilityCount` | `int` | read-only | How many pooled-unit recruitment capabilities are active here. Medieval II only. |
-| `recruitPoolCount` | `int` | read-only | How many pooled-unit entries are banked here. Medieval II only. |
+| `recruitPoolCount` | `int` | read/write | How many pooled-unit entries are banked here. Writable to 0 only, which empties the pools the way a capture does - a pool entry is keyed by unit type, so adding one goes through setRecruitmentPool. Medieval II only. |
 | `recruitPoolFrozen` | `bool` | read/write | Stops the recruitment pools replenishing. Medieval II only. |
 | `recruitmentQueueCount` | `int` | read-only | How many items are in the recruitment queue. |
 | `regionId` | `int` | read-only | The region this settlement sits in. Immutable. |
 | `resourceCount` | `int` | read-only | How many trade resources the settlement collects. |
+| `rioting` | `bool` | read/write | Whether the settlement is rioting. EOP exposes the same flag as `isProvokedRebellion`. Writing moves the flag only - no damage, no message, no trigger - and the engine recomputes it from public order each round. |
 | `salliedOut` | `bool` | read/write | Whether the garrison has already sallied this turn. |
-| `scriptRebel` | `int` | read/write | Non-zero schedules a scripted rebellion. Clearing it is refused - it is a one-shot request the engine consumes. |
+| `scriptRebel` | `int` | read/write | Non-zero schedules a scripted rebellion; zero withdraws the request. The engine clears the flag itself when the revolt fires. |
 | `siegeCasualties` | `int` | read/write | Civilians lost to the current siege. |
 | `siegeCount` | `int` | read-only | How many armies are besieging this settlement. |
 | `siegeDuration` | `int` | read/write | Turns the current siege has lasted. |
-| `spentOnConstruction` | `int` | read-only | Denarii spent on construction so far this turn. |
-| `spentOnRecruitment` | `int` | read-only | Denarii spent on recruitment so far this turn. |
-| `spentOnTraining` | `int` | read-only | Denarii spent on training so far this turn. |
+| `siegeTurnsRemaining` | `int` | read-only | Turns until the garrison surrenders - the counter the game prints, not a fresh recalculation. |
+| `spentOnConstruction` | `int` | read/write | Denarii spent on construction so far this turn. A this-turn accumulator, reset at the turn boundary; negatives are refused. |
+| `spentOnRecruitment` | `int` | read/write | Denarii spent on recruitment so far this turn. As above. |
+| `spentOnTraining` | `int` | read/write | Denarii spent on training so far this turn. As above. |
 | `subFactionId` | `int` | read-only | The descr_rebel_factions index this settlement revolts to, or -1 when it has none. |
-| `takenByCrusade` | `Crusade?` | read-only | The crusade that took this settlement, or null. A settlement taken by a jihad reads null. Medieval II only, and read-only: the residence registers itself as a listener on capture and unregisters when the crusade ends. |
+| `takenByCrusade` | `Crusade?` | read/write | The crusade that took this settlement, or null. A settlement taken by a jihad reads null. Writable: the swap moves the residence's listener registration with it, and null clears the flag the way the crusade ending does. Medieval II only. |
 | `taxLevel` | `int` | read/write | 0 low, 1 normal, 2 high, 3 extortionate. Writing re-runs the mechanics. |
-| `tileX` | `int` | read-only | The settlement's strat-map tile x. Immutable at runtime. |
+| `tileX` | `int` | read-only | The settlement's strat-map tile x. Immutable at runtime: a move has to be one atomic call, and nothing re-stamps the road terminus, rally point, area of influence and region binding along with the tile. |
 | `tileY` | `int` | read-only | The settlement's strat-map tile y. |
 | `tradeBlocked` | `bool` | read/write | Whether trade income is blocked. |
 | `tradedFromId` | `int` | read/write | Faction id this settlement was traded from, or -1 when taken by force. |
@@ -318,6 +328,21 @@ Whether the settlement has a building at (or above) a named level.
 
 **Returns** `bool`
 
+### infoVisibleTo
+
+```
+Settlement.infoVisibleTo(faction: Faction, category: int) -> bool
+```
+
+Whether `faction` may see a category of this settlement's info under the spying rules (owner sees all). `category` is an Enum.SpyInfo value.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `faction` | `Faction` |  |
+| `category` | `int` | An Enum.SpyInfo value. |
+
+**Returns** `bool`
+
 ### isValid
 
 ```
@@ -450,6 +475,35 @@ The share of the population following one religion, 0.0 to 1.0. Medieval II read
 
 **Returns** `float?`
 
+### removeQueuedConstruction
+
+```
+Settlement.removeQueuedConstruction(index: int) -> bool
+```
+
+Drop a queued construction item. Indexes the QUEUE - the same index queuedConstruction reads - not the options list.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `index` | `int` | 0 .. constructionQueueCount-1. |
+
+**Returns** `bool` — False when the index is out of range.
+
+### removeQueuedRecruitment
+
+```
+Settlement.removeQueuedRecruitment(index: int, returnToGarrison: bool) -> bool
+```
+
+Drop a queued recruitment item. Indexes the QUEUE, like queuedRecruitment. returnToGarrison defaults true, which is what the game's own cancel does: a part-trained unit goes back to the garrison rather than the money being lost.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `index` | `int` | 0 .. recruitmentQueueCount-1. |
+| `returnToGarrison` | `bool` | Default true. |
+
+**Returns** `bool` — False when the index is out of range.
+
 ### resource
 
 ```
@@ -463,6 +517,31 @@ A trade resource by index, 0-based.
 | `index` | `int` | 0 .. resourceCount-1. |
 
 **Returns** `MapResource?` — null when out of range.
+
+### select
+
+```
+Settlement.select() -> bool
+```
+
+Select this settlement on the strat map, as clicking it would - without the click path's hooks or voice-over. Only the player's own can be selected; anyone else's is refused.
+
+**Returns** `bool` — True if it was selected.
+
+### setAgentsInQueue
+
+```
+Settlement.setAgentsInQueue(agentType: int, count: int) -> bool
+```
+
+Cancel queued agents of one type down to a count. Newest first, each refunded through the queue's own removal path. Raising the count is refused - queueing an agent needs a properly costed recruitment item, so take one from the recruitment options list instead.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `agentType` | `int` | 0 spy, 1 assassin, 2 diplomat, 3 admiral, 4 merchant, 5 priest. |
+| `count` | `int` | no higher than the number already queued. |
+
+**Returns** `bool` — false when the write was refused.
 
 ### setConstructionOption
 
@@ -501,7 +580,7 @@ Set (not add) standing with one guild.
 Settlement.setQueuedConstruction(index: int, field: int, value: int) -> bool
 ```
 
-Write one field of a queued construction item. Only 9 (percentBuilt) and 10 (frozen) are performed; every other field is a logged functional refusal, because the item's cost, level and references are set together when it is created.
+Write one field of a queued construction item. The four progress fields are performed - 7 (buildTurnsPassed), 8 (buildTurnsRemaining), 9 (percentBuilt) and 10 (frozen), all three of the first three moving the same construction-point counter. Fields 0-6, which say WHAT is being built, are logged functional refusals: the engine derives the references, the type, the levels and the cost together from the target, and re-deriving them on an item that has already been paid for cannot be refunded on both ports.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -517,7 +596,7 @@ Write one field of a queued construction item. Only 9 (percentBuilt) and 10 (fro
 Settlement.setQueuedRecruitment(index: int, field: int, value: int) -> bool
 ```
 
-Write one field of a queued recruitment item. Only 5 (experience), 6 (armourUpgrade), 7 (weaponUpgrade) and 14 (frozen) are performed; the rest are logged functional refusals, because the item's union and its type tag are set together with the cost and the people count.
+Write one field of a queued recruitment item. Performed here: 5 (experience), 6 (armourUpgrade), 7 (weaponUpgrade), 10 (recruitTime), 11 (turnsTrained) and 14 (frozen). Fields 8 (soldierCount), 9 (cost) and 12 (turnNumber) are refused on a QUEUED item because it has already been charged - set them through setRecruitmentOption and queue that. Fields 0-4 and 13, which say WHAT is recruited, are refused outright: the type, the unit and the price are built together.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -548,7 +627,7 @@ Set a pooled unit's banked amount. Keyed by unit-db index, not by pool slot - th
 Settlement.setRecruitmentOption(index: int, field: int, value: int) -> bool
 ```
 
-The same, on an item in the available-options list. This is how a script recruits a unit at a different experience or upgrade level: write the option, then queueRecruitmentOption the same index.
+The same, on an item in the available-options list, where nothing has been paid for yet - so 8 (soldierCount), 9 (cost) and 12 (turnNumber) work here as well. This is how a script recruits a unit at a different experience level, a different price or a different head count: write the option, then queueRecruitmentOption the same index.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -564,7 +643,7 @@ The same, on an item in the available-options list. This is how a script recruit
 Settlement.setReligion(religionId: int, value: float) -> bool
 ```
 
-Set one religion's share and rescale the rest so the histogram still sums to 1. Medieval II only.
+Set one religion's share and rescale the rest so the histogram still sums to 1. Both ports: the write lands on the REGION's histogram, which is the durable state the settlement's own numbers are derived from. In Rome the settlement's derived copy is stepped toward it over a turn rather than snapped to it.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -593,7 +672,7 @@ A besieging stack by index, 0-based. The siege's own numbers live on the army - 
 Settlement.stats() -> table?
 ```
 
-This turn's growth, order and money breakdown as a table of 51 numbers. A snapshot - writing into the table changes nothing.
+This turn's growth, order and money breakdown as a table of 58 numbers. Six of them are TOTALS and most of the rest are the components behind them (population and majorityReligionId are neither). populationGrowth is the percentage the popGrowth* pips feed and publicOrder is the figure the order* pips feed; on the money side totalIncome covers farms, trade, taxes, mining, buildings and admin, totalExpenditure covers wages, upkeep, corruption, entertainment and devastation, totalLocalExpenditure covers only the settlement's own corruption, entertainment and devastation, and netIncome is totalIncome minus totalLocalExpenditure - precisely the income figure the game's own settlement panel shows. Read the totals rather than adding the components up - the engine clamps, halves and applies capability bonuses that have no component of their own, and on Rome several live components are not in this table at all. totalIncomeWithoutAdmin is the odd one out: it is EOP's field, kept for compatibility, and is not a number this game displays anywhere - it drops the admin line and adds three buckets that always read 0. A snapshot - writing into the table changes nothing.
 
 **Returns** `table?`
 
@@ -616,4 +695,18 @@ Settlement.upgrade() -> bool
 Upgrade one level through the real path.
 
 **Returns** `bool`
+
+### visitingAgents
+
+```
+Settlement.visitingAgents(faction: Faction?) -> int
+```
+
+How many agents are sitting inside. Anyone who cannot command a land army counts, so generals and family members do not - this is the number the native HUD lights its agents tab from.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `faction` | `Faction?` | null counts every faction's agents. |
+
+**Returns** `int`
 

@@ -2,7 +2,7 @@
 
 *Squirrel (house API) · type*
 
-The unit info scroll, while it is open. Reads null when it is not.
+The unit info scroll, while it is open. Reads null when it is not. Campaign only.
 
 [← index](../README.md)
 

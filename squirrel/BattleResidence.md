@@ -2,7 +2,7 @@
 
 *Squirrel (house API) · type*
 
-The settlement, fort or camp the battle is being fought over, and the list of its battle buildings.
+The settlement, fort or camp the battle is being fought over, and the list of its battle buildings. Battle only.
 
 [← index](../README.md)
 
@@ -11,15 +11,15 @@ The settlement, fort or camp the battle is being fought over, and the list of it
 | Name | Type | Access | Description |
 | --- | --- | --- | --- |
 | `alliance` | `int` | read-only | Which side holds it. |
-| `buildingCount` | `int` | read-only | How many battle buildings it has. |
-| `faction` | `Faction?` | read-only | The faction that holds it. |
+| `buildingCount` | `int` | read-only | How many battle buildings it has. Not writable: it is the length of the building list, and a building is a model, a collision hull and a node in the traversable network. |
+| `faction` | `Faction?` | read-only | The faction that holds it. Not writable: the owner is set once, together with the residence's alliance index, its allies mask and the owner stamped on every building in it - and the alliance index is the half the gates, the towers and the building-ownership manager actually read every pass. Write `buildingBattle.faction` and `buildingBattle.alliance` per building instead. |
 | `gateDestroyed` | `int` | read/write | Non-zero once a gate is destroyed. Same one-way rule. |
 | `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
 | `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
-| `isUsed` | `bool` | read-only | Whether this slot holds anything. |
-| `perimeterCount` | `int` | read-only | How many concentric wall rings. Medieval II only; 0 in Rome. |
+| `isUsed` | `bool` | read-only | Whether this slot holds anything. Not writable: it is the slot's occupancy bit, and the manager allocates residences by it. |
+| `perimeterCount` | `int` | read-only | How many concentric wall rings. Medieval II only; 0 in Rome. Not writable: a perimeter is a wall ring plus its buildings, weak points, defences and street positions, and UpdatePerimeters builds all of them together. |
 | `plaza` | `Plaza?` | read-only | Its capture point, or null. |
-| `settlement` | `Settlement?` | read-only | The campaign settlement, or null for a fort, camp or custom battle. |
+| `settlement` | `Settlement?` | read-only | The campaign settlement, or null for a fort, camp or custom battle. Not writable: the residence's buildings, outline, spawn positions and perimeters were all constructed from that settlement's plan. |
 | `streetPositionCount` | `int` | read-only | How many street deployment slots the settlement has. Medieval II only. |
 | `valid` | `bool` | read-only | True while the object this reference names is still alive. Every other member of a dead reference reads null; reading one is never an error. |
 | `wallsBreached` | `int` | read/write | Non-zero once the walls are breached. Writing non-zero sets it; the engine's flag is one-way, so writing 0 is refused. |

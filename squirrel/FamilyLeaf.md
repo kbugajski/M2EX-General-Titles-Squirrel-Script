@@ -11,7 +11,7 @@ One person as the family scroll draws them: their record, which generation they 
 | Name | Type | Access | Description |
 | --- | --- | --- | --- |
 | `childCount` | `int` | read-only | How many children are DRAWN under this leaf, which is not always how many the character has: the scroll drops a daughter whose husband is already in the tree, and drops the descendants of anyone now in another faction. |
-| `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
+| `generation` | `int` | read-only | Which row of the tree the leaf sits in. The root is 1 and every child is one deeper; a spouse shares their partner's generation. |
 | `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
 | `parent` | `FamilyLeaf?` | read-only | The leaf this one hangs under. Null for the root, and null for a spouse - the scroll draws a wife beside her husband rather than under her own parents. |
 | `record` | `CharacterRecord?` | read-only | The character this leaf is drawn for. |

@@ -1,5 +1,6 @@
 import "generalTitles/helper" as helper;
 import "generalTitles/globals" as globals;
+import "generalTitles/enums" as enums;
 
 let tableKey = globals.anciIgnore;
 
@@ -16,7 +17,7 @@ function get(anciKey: string): number|null{
     local table = ::persistent[globals.PERSISTENT_ROOT][tableKey];
     local item = getItem(table, anciKey);
     if(item == null)
-        item = globals.NoIgnore;
+        item = enums.IgnoreMode.NoIgnore;
     return item;
 }
 

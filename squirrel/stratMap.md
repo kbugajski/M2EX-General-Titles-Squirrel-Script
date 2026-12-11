@@ -8,6 +8,26 @@ The strategy map: its dimensions and the roots of everything on it. A table rath
 
 ## Functions
 
+### cameraX
+
+```
+stratMap.cameraX() -> float
+```
+
+Where the strategy camera is, in tiles.
+
+**Returns** `float`
+
+### cameraY
+
+```
+stratMap.cameraY() -> float
+```
+
+The same, along the other axis.
+
+**Returns** `float`
+
 ### findRegion
 
 ```
@@ -62,6 +82,16 @@ Map height in tiles.
 
 **Returns** `int`
 
+### hoveredTile
+
+```
+stratMap.hoveredTile() -> Tile?
+```
+
+The tile under the cursor - the same pick the game's own cursor makes. Null while the campaign UI is not up, while the cursor is over a game panel, or when it is not over the map.
+
+**Returns** `Tile?` — The tile, or null.
+
 ### isInBounds
 
 ```
@@ -108,13 +138,13 @@ Snap the strategy camera to a tile.
 stratMap.landConnection(index: int) -> table?
 ```
 
-A sea ford's coordinates. Medieval II only.
+A sea ford's (land bridge's) coordinates.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `index` | `int` |  |
 
-**Returns** `table?` — null when out of range or in Rome.
+**Returns** `table?` — null when out of range.
 
 ### landConnectionCount
 
@@ -122,7 +152,7 @@ A sea ford's coordinates. Medieval II only.
 stratMap.landConnectionCount() -> int
 ```
 
-How many cross-water land connections (sea fords). 0 in Rome.
+How many cross-water land connections (sea fords, land bridges).
 
 **Returns** `int`
 
@@ -285,6 +315,16 @@ A tile by coordinates.
 | `y` | `int` |  |
 
 **Returns** `Tile?` — null when off the map.
+
+### viewCorners
+
+```
+stratMap.viewCorners() -> array?
+```
+
+The four ground corners of what the player can see, in tiles, as an array of { x, y } - the quad the native radar outlines.
+
+**Returns** `array?` — null when the campaign UI is not up.
 
 ### volcano
 

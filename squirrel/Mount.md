@@ -22,8 +22,8 @@ One record of descr_mount.txt - the physical description of a mount. Addressed b
 | `height` | `float` | read/write | Collision height. |
 | `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
 | `mass` | `float` | read/write | Mass, for the charge impact solver. Zero or negative is refused - the solver divides by it. |
-| `model` | `string` | read/write | The skeleton / rig this mount uses. Writing it re-runs the model link for this record. Refused on a chariot or scorpion cart, whose model comes from the draught horse's record. |
-| `mountClass` | `int` | read/write | 0 horse, 1 camel, 2 elephant, 3 chariot, 4 scorpion cart, 5 none. Moving into or out of the two towed classes is refused. |
+| `model` | `string` | read/write | The skeleton / rig this mount uses. Writing it re-runs the model link for this record. ⚠ Inert on a chariot or scorpion cart: those are rendered from their draught horse's record, so the write lands and reads back but nothing on screen changes until the record is moved to a non-towed class. |
+| `mountClass` | `int` | read/write | 0 horse, 1 camel, 2 elephant, 3 chariot, 4 scorpion cart, 5 none. The write redoes the model link the new class implies. ⚠ Moving INTO chariot or scorpion cart needs the record's descr_mount horse type to already name a mount of class horse - nothing here can set that, so a record that was never a chariot in the file is refused. |
 | `name` | `string` | read/write | The internal name. Writing it renames the record and rebuilds the by-name index, but every EDU `mount` line naming the old one stops resolving. Refused when the new name is already taken. |
 | `offsetY` | `float` | read/write | Offset of the collision box along the mount. Medieval II only; reads 0 on Rome, whose record has no such field. |
 | `radius` | `float` | read/write | Collision radius, which is also the formation spacing floor. Negative refused. |

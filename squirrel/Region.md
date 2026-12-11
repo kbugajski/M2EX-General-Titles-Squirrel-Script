@@ -14,7 +14,7 @@ A region of the campaign map. Addressed by id; regions are created with the map 
 | `colourBlue` | `int` | read/write | The map_regions.tga blue channel, 0-255. |
 | `colourGreen` | `int` | read/write | The map_regions.tga green channel, 0-255. |
 | `colourRed` | `int` | read/write | The map_regions.tga red channel, 0-255. |
-| `devastatedTileCount` | `int` | read-only | Devastated fertile tiles. |
+| `devastatedTileCount` | `int` | read/write | Devastated fertile tiles. Writing it really resizes: growing scorches fertile tiles in map order, shrinking un-scorches the most recent ones, and both keep the tile flag and the region's list in step. Capped at the region's fertile tile count. |
 | `displayName` | `string` | read/write | The province name shown to the player. Writing it sets the persisted override, so the rename survives a save. |
 | `edgeOfMapTileCount` | `int` | read-only | Tiles truncated by the map edge. |
 | `faction` | `Faction?` | read/write | Who owns the region. Writing it runs the real capture path - settlement, garrison, shroud and borders all move and the capture triggers fire. |
@@ -26,33 +26,33 @@ A region of the campaign map. Addressed by id; regions are created with the map 
 | `harvestSuccess` | `int` | read/write | 0 poor, 1 normal, 2 good, 3 excellent. |
 | `id` | `int` | read-only | The region id. |
 | `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
-| `internalRoad` | `Road?` | read-only | The region's internal road. |
-| `isPeninsular` | `bool` | read-only | Whether the region is a peninsula. |
+| `internalRoad` | `Road?` | read/write | The region's internal road. Writing it goes through the engine's own setter; the previous road stays alive, the road manager owns it. |
+| `isPeninsular` | `bool` | read-only | Whether the region is a peninsula - it shares a coastline with only one other land region. A map-BUILD flag: written once while map.rwm is baked, read only by the coastline build in that same pass. |
 | `isSea` | `bool` | read-only | Whether this is a sea region. |
 | `landMass` | `LandMass?` | read-only | The land mass. |
 | `landingPointCount` | `int` | read-only | Invasion landing points. |
-| `legionName` | `string` | read-only | The legion name label. |
-| `loyaltyFactionId` | `int` | read-only | The faction the region reverts to. |
+| `legionName` | `string` | read/write | The legion name LABEL, the descr_regions key - the same string you read back. Writing it moves the label and re-resolves the legion description behind it in one step, so a label no region has used yet becomes a new legion. Empty is refused. |
+| `loyaltyFactionId` | `int` | read/write | The faction the region reverts to - the sub-faction rebels spawning here are stamped with, and the border colour the map draws when the region has no owner. Saved, so a write persists. -1 means no faction in particular. |
 | `mercenaryPool` | `MercenaryPool?` | read/write | The mercenary pool recruiting works from here. Writing it repoints the region but does not add it to the pool's own list. |
 | `name` | `string` | read-only | The internal name from descr_regions.txt. |
 | `neighbourCount` | `int` | read-only | Land frontiers. |
 | `patrolPointCount` | `int` | read-only | Coastal patrol waypoints. |
-| `portEntranceX` | `int` | read-only | Where the region's port sits, x. |
-| `portEntranceY` | `int` | read-only | Where the region's port sits, y. |
+| `portEntranceX` | `int` | read/write | The region's recorded port ENTRANCE, x - where a port built here is placed. It does not move a port that already stands there. The tile must be inside this region. |
+| `portEntranceY` | `int` | read/write | The region's recorded port entrance, y. See portEntranceX. |
 | `rebelDisplayName` | `string` | read/write | The rebel name shown to the player. |
-| `rebelType` | `string` | read-only | The rebel faction that spawns here. |
+| `rebelType` | `string` | read/write | The rebel faction that spawns here, as its descr_rebel_factions.txt key. Writing it goes through the engine's setter, which moves the key and the localised name together. |
 | `resourceCount` | `int` | read-only | Map resources in the region. |
-| `resourceTypeMask` | `int` | read-only | Bit N set when the region has resource type N. Only the first 32 fit - use hasResourceType past that. |
+| `resourceTypeMask` | `int` | read/write | Bit N set when the region has resource type N - the mask recruitment conditions read. Only the first 32 fit, so use hasResourceType past that; a write leaves bits 32 and up untouched rather than clearing them. |
 | `roadLevel` | `int` | read/write | 0 none, 1 dirt, 2 paved, 3 highway. Writing it re-stamps the road tiles. |
 | `seaConnectedCount` | `int` | read-only | Regions reachable by sea. |
 | `seaImportCount` | `int` | read-only | Regions sending trade fleets here. |
-| `settlement` | `Settlement?` | read-only | The settlement in this region. |
-| `settlementCount` | `int` | read-only | Settlements - one per region, so 0 or 1. |
+| `settlement` | `Settlement?` | read-only | The region's MAIN settlement - the one that decides who owns the province. Secondaries are reached with settlementAt(i) for i >= 1. Read-only: moving the main role is a transfer of region ownership and everything hanging off it, not a pointer swap. |
+| `settlementCount` | `int` | read-only | Settlements standing in the region, of any owner: the main one plus its secondaries. |
 | `settlementName` | `string` | read/write | The settlement's name. Writing it retitles the settlement standing here. |
-| `settlementX` | `int` | read-only | Where the settlement stands, x. |
-| `settlementY` | `int` | read-only | Where the settlement stands, y. |
+| `settlementX` | `int` | read/write | The region's recorded settlement SITE, x - where a settlement founded here is placed and what the region-to-region move costs are measured between. It does NOT move a settlement that already stands here; nothing can. The tile must be inside this region, and each half is checked against the current other half. |
+| `settlementY` | `int` | read/write | The region's recorded settlement site, y. See settlementX. |
 | `tileCount` | `int` | read-only | Tiles the region covers. |
-| `tradeValue` | `int` | read-only | The region's raw trade income. |
+| `tradeValue` | `int` | read/write | The region's raw trade income. Recomputed every end of round from the road links and the landing frontiers; your value holds until then. Signed. |
 | `triumphValue` | `int` | read/write | What holding the region is worth. |
 | `valid` | `bool` | read-only | True while the object this reference names is still alive. Every other member of a dead reference reads null; reading one is never an error. |
 | `watchtowerCount` | `int` | read-only | Watchtowers in the region. |
@@ -107,7 +107,7 @@ A map-edge tile by index, 0-based.
 Region.enemySettlementsTo(factionId: int) -> int
 ```
 
-Settlements here hostile to a faction. One per region, so 0 or 1.
+Settlements here hostile to a faction, counting secondaries.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -149,7 +149,7 @@ A fort by index, 0-based.
 Region.hasFaction(factionId: int) -> bool
 ```
 
-Whether the settlement belongs to a faction.
+Whether ANY settlement here - the main one or a secondary - belongs to a faction. Not the same question as who owns the region: only the main decides that.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -339,7 +339,7 @@ Turn a named hidden resource on or off. Not saved - rebuilt from descr_regions.
 Region.settlementAt(index: int) -> Settlement?
 ```
 
-A settlement by index. One settlement per region, so index 0 is it.
+A settlement by index. 0 is the main settlement - the one that decides who owns the province - and 1 .. settlementCount-1 are its secondaries, in attach order.
 
 | Parameter | Type | Description |
 | --- | --- | --- |

@@ -16,8 +16,9 @@ function isFound(anciKey: string, byNameKey: string): bool{
     // get inner table
     local anciTable: table|null = getItem(table, anciKey);
     
+    // if inner table null, return true (title (anciKey) always hides byName(lastName), regardless of general's actual one
     if(anciTable == null)
-        return false;
+        return true;
 
     if(byNameKey in anciTable)
         return true;

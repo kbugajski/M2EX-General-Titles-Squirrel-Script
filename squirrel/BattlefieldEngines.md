@@ -2,7 +2,7 @@
 
 *Squirrel (house API) · type*
 
-Every siege engine on the battlefield, crewed or abandoned.
+Every siege engine on the battlefield, crewed or abandoned. Battle only.
 
 [← index](../README.md)
 
@@ -10,7 +10,7 @@ Every siege engine on the battlefield, crewed or abandoned.
 
 | Name | Type | Access | Description |
 | --- | --- | --- | --- |
-| `engineCount` | `int` | read-only | How many engines there are. |
+| `engineCount` | `int` | read-only | How many engines there are. Not writable: it is the length of the engine list, and an engine is a physical object with grid proxies, a crew and a network id. |
 | `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
 | `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
 | `valid` | `bool` | read-only | True while the object this reference names is still alive. Every other member of a dead reference reads null; reading one is never an error. |

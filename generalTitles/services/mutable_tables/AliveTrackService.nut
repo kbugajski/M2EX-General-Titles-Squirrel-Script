@@ -6,6 +6,10 @@ let tableKey = globals.aliveTitleHolderTrack;
 //if key not found, returns null
 local getItem = helper.getNullable;
 
+local p = function(msg:string){
+    if(helper.debugMode)
+        helper.p($"[ALIVE_TRACK_SERVICE]{msg}");
+}
 
 //---------------------------------------------------------------------
 // get count for general, for specfic anicllary
@@ -17,10 +21,13 @@ function get(label: string, anciKey: string): number|null{
     local generalTable = getItem(table, label);
     
     // returns null
-    if(generalTable == null)
+    if(generalTable == null){
+        p($"Table for label '{label}' is null");
         return item;
+    }
     
     item = getItem(generalTable, anciKey);
+    p($"Returning item '{item}");
     return item
 }
 
@@ -33,6 +40,7 @@ function add(label: string, anciKey: string, num: number): number{
     
     // if general table doesnt exist, init it
     if(generalTable == null){
+        p($"General table is null for label: '{label}, initing it");
         table[label] <- {};
         generalTable = table[label];
     }
@@ -40,8 +48,10 @@ function add(label: string, anciKey: string, num: number): number{
     local isAnciKeyAlreadyFound = getItem(generalTable, anciKey);
     
     // if anci already found, return its value
-    if(isAnciKeyAlreadyFound != null)
+    if(isAnciKeyAlreadyFound != null){
+        p($"Anci key found, acni: '{anciKey}', count: '{isAnciKeyAlreadyFound}'");
         return isAnciKeyAlreadyFound;
+    }
 
     // else add new anci track
     generalTable[anciKey] <- num;

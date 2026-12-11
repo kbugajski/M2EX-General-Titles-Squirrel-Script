@@ -11,7 +11,7 @@ One cardinal in the college, or one vote in the last election. Addressed by (whi
 | Name | Type | Access | Description |
 | --- | --- | --- | --- |
 | `character` | `Character?` | read-only | The cardinal's character on the map, or null once he is dead - an election result outlives its cardinals. |
-| `factionId` | `int` | read/write | The faction the cardinal belongs to. |
+| `factionId` | `int` | read/write | The faction the cardinal belongs to. ⚠ Must name a faction that is PRESENT in this campaign, not merely a valid id - the college looks the cardinal's faction up by this value. |
 | `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
 | `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
 | `isPreferati` | `bool` | read/write | Whether he can be voted for. The engine re-picks the preferati at the start of an election, so a write holds only until then. |

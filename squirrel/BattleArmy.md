@@ -2,7 +2,7 @@
 
 *Squirrel (house API) · type*
 
-An army's battle statistics record. Entirely engine bookkeeping, so entirely read-only.
+An army's battle statistics record. Entirely engine bookkeeping, so entirely read-only. Battle only.
 
 [← index](../README.md)
 

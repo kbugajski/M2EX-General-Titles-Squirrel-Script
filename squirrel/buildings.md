@@ -249,6 +249,20 @@ Can this pool only retrain, not recruit fresh?
 
 **Returns** `bool`
 
+### chainByScriptId
+
+```
+buildings.chainByScriptId(scriptId: int) -> BuildingType?
+```
+
+A chain created through the EOP skin's `EDB.addEopBuildEntry`, by the script id it was created with. Nil for anything created through `createChain`, which takes no id - this exists so the two skins can see each other's chains.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `scriptId` | `int` |  |
+
+**Returns** `BuildingType?`
+
 ### classification
 
 ```
@@ -286,6 +300,22 @@ buildings.count() -> int
 How many building chains the database holds.
 
 **Returns** `int`
+
+### createChain
+
+```
+buildings.createChain(source: BuildingType, name: string) -> BuildingType?
+```
+
+Create a new chain as a full copy of an existing one, under a name of your own. Every level, capability, recruit pool and guard is duplicated, so editing the copy never touches the original. The chain is appended to the database - it counts, it resolves by name, it is buildable - and every settlement already on the map has its per-chain arrays grown to fit it.
+⚠ NOT SAVED, and worse than the usual not-saved: nothing re-creates the chain before a loading save rebuilds its settlements, so any BUILDING of this chain is dropped on load with a log line. Re-create the chain and its buildings from your own state, and do not offer it to the player as an ordinary construction.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `source` | `BuildingType` |  |
+| `name` | `string` |  |
+
+**Returns** `BuildingType?` — Nil when the name is taken or a guard in the source cannot be duplicated.
 
 ### defencesBuilding
 
@@ -469,6 +499,20 @@ buildings.isHinterland(building: BuildingType) -> bool
 ```
 
 Is this a hinterland (region-wide) chain rather than a settlement one?
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `building` | `BuildingType` |  |
+
+**Returns** `bool`
+
+### isNoDestroy
+
+```
+buildings.isNoDestroy(building: BuildingType) -> bool
+```
+
+Is demolition and dismantling forbidden for this chain (EDB `no_destroy`)?
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -1261,6 +1305,21 @@ Rename a chain. The OLD name stops resolving immediately, including for anything
 | --- | --- | --- |
 | `building` | `BuildingType` |  |
 | `name` | `string` |  |
+
+**Returns** `bool`
+
+### setNoDestroy
+
+```
+buildings.setNoDestroy(building: BuildingType, value: bool) -> bool
+```
+
+Forbid or allow demolition and dismantling for this chain.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `building` | `BuildingType` |  |
+| `value` | `bool` |  |
 
 **Returns** `bool`
 

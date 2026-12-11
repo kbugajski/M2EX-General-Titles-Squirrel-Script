@@ -12,11 +12,12 @@ The persistent half of a character: names, attributes, traits, ancillaries, fami
 | --- | --- | --- | --- |
 | `age` | `int` | read/write | Age in years. |
 | `ambush` | `int` | read/write | Ambush bonus. |
-| `ancillaryCount` | `int` | read-only | How many ancillaries this character holds. |
+| `ancillaryCount` | `int` | read/write | How many ancillaries this character holds. Can be LOWERED, which removes the ones past the new count through the engine's own path so their attribute effects come back off. Raising it is refused - name the one you want with `addAncillary`. |
 | `artilleryCommand` | `int` | read/write | Artillery command. Medieval II only. |
 | `assassination` | `int` | read/write | Assassination skill. Medieval II only. |
 | `attack` | `int` | read/write | Attack bonus. |
 | `authority` | `int` | read/write | Authority. Medieval II only. |
+| `bannerSymbol` | `string` | read/write | The banner symbol this character flies, named as it was registered with game.models.addBanner, or "" for the faction's own. It beats the faction and rebel standards. Saved. Setting a name that is not registered yet is allowed - the two calls may come in either order. |
 | `battleModel` | `string` | read/write | The per-character battle model override, or "" for none. |
 | `battleSurgery` | `int` | read/write | Battle surgery. |
 | `birthSeason` | `int` | read/write | Season of birth, 0 winter to 3 autumn. |
@@ -28,9 +29,9 @@ The persistent half of a character: names, attributes, traits, ancillaries, fami
 | `briberyResistance` | `int` | read/write | Bribe resistance. |
 | `cardPath` | `string` | read/write | The small UI card texture path. |
 | `cavalryCommand` | `int` | read/write | Cavalry command. |
-| `character` | `Character` | read-only | The on-map character, or null for a dead, off-map, wife or child record. |
+| `character` | `Character` | read-only | The on-map character, or null for a dead, off-map, wife or child record. Read-only: the character holds its record by C++ reference, bound in its constructor, so the pair cannot be re-pointed from either end. |
 | `charm` | `int` | read/write | Charm. Medieval II only. |
-| `childCount` | `int` | read-only | How many children. |
+| `childCount` | `int` | read/write | How many children. Can be LOWERED, which disowns the ones past the new count for real - they are not destroyed, they lose their father the way the engine's own removal does. Raising it is refused: there is no record to put in a new slot and every family-tree walk would dereference the null. |
 | `chivalry` | `int` | read/write | ONE signed value: positive is chivalry, negative is dread. Medieval II only. |
 | `command` | `int` | read/write | Command. |
 | `construction` | `int` | read/write | Construction bonus. |
@@ -39,19 +40,19 @@ The persistent half of a character: names, attributes, traits, ancillaries, fami
 | `deathType` | `int` | read/write | How the character died; 0 means alive. The two games' enums diverge after `executed`, so compare against the enum table. |
 | `deathYear` | `float` | read/write | Year of death. |
 | `defence` | `int` | read/write | Defence bonus. |
-| `displayEpithet` | `string` | read-only | The localised epithet, which comes from a trait level. `removeEpithet` clears it. |
-| `displayFirstName` | `string` | read-only | The localised first name. |
-| `displayLastName` | `string` | read-only | The localised surname. |
-| `displayName` | `string` | read-only | The name the player sees, title and epithet included. Rebuilt from the parts whenever the leader or heir flags move. |
+| `displayEpithet` | `string` | read/write | The localised epithet. It borrows a trait level's epithet string, so only CLEARING it is a write - assign "" - and raising a trait is how a different one is awarded. |
+| `displayFirstName` | `string` | read-only | The localised first name. Read-only: the record BORROWS a names-file entry rather than owning a string, so there is nowhere to put free text. Pick a different one with `shortName`, or override the assembled name with `displayName`. |
+| `displayLastName` | `string` | read-only | The localised surname. Read-only for the same reason; use `lastName`. |
+| `displayName` | `string` | read/write | The name the player sees, title and epithet included. Writable as free text, but rebuilt from the parts whenever the leader or heir flags move or the character is renamed, and not saved - re-apply it from a load handler. |
 | `disposition` | `int` | read/write | Disposition. Medieval II only. |
 | `electability` | `int` | read/write | Electability. |
 | `eligibility` | `int` | read/write | Eligibility. Medieval II only. |
-| `faction` | `Faction` | read-only | The faction that owns this record. Read-only - the faction owns the record list; use `Character.switchFaction`. |
+| `faction` | `Faction` | read/write | The faction that owns this record. For a record with a character on the map this is `Character.switchFaction` - the whole transfer, stack and bodyguard included - and for an off-map or dead record it is the engine's own detach and attach on the two record lists. Refused for a faction leader or heir, and for half of a marriage alliance. |
 | `farming` | `int` | read/write | Farming bonus. |
 | `fertility` | `int` | read/write | Fertility. |
 | `finance` | `int` | read/write | Finance. Medieval II only. |
 | `footInTheDoor` | `int` | read/write | Foot in the door. |
-| `fullName` | `string` | read-only | The internal first and surname as one label - what a campaign script looks a character up by. Built from the two parts. |
+| `fullName` | `string` | read/write | The internal first and surname as one label - what a campaign script looks a character up by. Writing it overrides what the record answers to and nothing else derives from it, but it is rebuilt from the two parts on the next rename or title change and is not saved. Write `shortName` / `lastName` to change the name itself. |
 | `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
 | `generosity` | `int` | read/write | Generosity. Medieval II only. |
 | `grainTrading` | `int` | read/write | Grain trading. Rome only. |
@@ -59,7 +60,7 @@ The persistent half of a character: names, attributes, traits, ancillaries, fami
 | `health` | `int` | read/write | Settlement health bonus. |
 | `heresyImmunity` | `int` | read/write | Heresy immunity. Medieval II only. |
 | `hitPoints` | `int` | read/write | Hit points. Generals start at 5 and can reach 10 from traits and ancillaries; the effective cap is 10. |
-| `index` | `int` | read-only | This record's position in its faction's record list. |
+| `index` | `int` | read-only | This record's position in its faction's record list. Read-only: the record stores no such number - it is found by scanning the list - and the faction offers no move-to-slot call, only append and swap-remove. The order is not stable anyway: the engine moves the last record into the freed slot whenever one leaves. Use `label`. |
 | `infantryCommand` | `int` | read/write | Infantry command. |
 | `influence` | `int` | read/write | Influence. |
 | `isAlive` | `bool` | read/write | Whether the character is alive. Writing flips the flag ONLY - it neither kills nor resurrects. Use `Character.kill()`. |
@@ -71,7 +72,7 @@ The persistent half of a character: names, attributes, traits, ancillaries, fami
 | `label` | `string` | read/write | The script label this character can be addressed by. Medieval II only. |
 | `lastName` | `string` | read/write | The internal surname. |
 | `law` | `int` | read/write | Law bonus. |
-| `level` | `int` | read/write | The hidden character level, which picks the strategy model variant. Medieval II only. |
+| `level` | `int` | read/write | The hidden character level, which picks the strategy model variant. Both games. |
 | `lineOfSight` | `int` | read/write | Line of sight. Writing it refreshes the faction's fog of war around this character. |
 | `localPopularity` | `int` | read/write | Local popularity. |
 | `looting` | `int` | read/write | Looting bonus. |
@@ -162,7 +163,7 @@ Give the character a trait at a level. Case sensitive. A level above the trait's
 | `traitName` | `string` |  |
 | `level` | `int` |  |
 
-**Returns** `bool` — false for an unknown trait name.
+**Returns** `bool` — false for an unknown trait name, or when the character did not end up with the trait (cannot hold traits, or an anti-trait cancelled it).
 
 ### addTraitPoints
 

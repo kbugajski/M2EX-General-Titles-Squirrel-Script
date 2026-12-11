@@ -25,40 +25,44 @@ A faction. Addressed by its stable faction id, so the reference stays usable for
 | `capital` | `Settlement?` | read/write | The faction's capital. Writing refuses a settlement this faction does not own. |
 | `characterCount` | `int` | read-only | How many characters are on the campaign map. |
 | `characterRecordCount` | `int` | read-only | Every character record the faction holds - alive, dead, off-map, wives and children included. |
-| `cultureId` | `int` | read-only | The faction's culture index. Immutable at runtime. |
+| `cultureId` | `int` | read/write | The faction's culture index. Writing moves the faction to that culture for real - the live faction, its database record and the culture's faction list all follow, and the change is saved. What cannot follow is anything already built: unit and building ownership were resolved at load, and existing settlements, forts, ports and watchtowers keep the models they were made from. |
 | `displayName` | `string` | read/write | The name shown to the player. |
 | `fortCount` | `int` | read-only | How many forts the faction owns. |
 | `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
-| `hasSeaAccess` | `bool` | read-only | Whether one of this faction's regions is a sea region with an open frontier. |
+| `hasSeaAccess` | `bool` | read/write | Whether one of this faction's regions is a sea region with an open frontier. A write holds until the engine recomputes the adjacency, which happens whenever regions change hands. |
 | `heir` | `CharacterRecord?` | read/write | The faction heir, or null. |
 | `id` | `int` | read-only | The faction id. Immutable - it is the key of every per-faction table in the game. |
 | `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
 | `isExcommunicated` | `bool` | read/write | Whether the Pope has excommunicated this faction. Medieval II only. |
+| `isHomeless` | `bool` | read-only | Whether the faction currently has can_homeless, zero settlements, and is not a horde or the slave faction. Read-only - derived from descr plus campaign state. |
 | `isHorde` | `bool` | read/write | Whether the faction is in horde mode. Writing flips the flag only; it does not create or disband the horde stack. |
 | `isPlayerControlled` | `int` | read/write | 1 when a human owns this faction, 0 when the AI does. Writing hands it over. |
 | `isUndiscovered` | `int` | read/write | Non-zero while nobody has met this faction. Medieval II only. |
 | `kingsPurse` | `int` | read/write | The fixed per-turn royal income. Medieval II only; reads 0 in Rome. |
 | `lastOpponentId` | `int` | read/write | The faction id this one last fought. |
 | `leader` | `CharacterRecord?` | read/write | The faction leader. Writing runs the full promotion. |
+| `logoId` | `int` | read-only | Shared-page sprite id of this faction's LARGE logo. Load it with UI.loadSpriteById(id, UI.PAGE_SHARED), then draw it with UI.image / UI.imageButton, or point a widget at it with UI.imageSet. |
 | `missionCount` | `int` | read-only | How many missions are currently active. |
 | `money` | `int` | read/write | The treasury. Writing sets it outright, without booking it against an income or expenditure category. |
 | `name` | `string` | read-only | The internal name from descr_sm_factions.txt, e.g. "england". |
-| `neighbourFactionMask` | `int` | read-only | Bit N is set when faction N borders this one. Only the first 32 factions fit - use isNeighbourFaction past that. |
+| `neighbourFactionMask` | `int` | read/write | Bit N is set when faction N borders this one. Only the first 32 factions fit - use isNeighbourFaction past that. Writing sets those 32 bits and leaves the rest alone; the faction's own bit is rejected, because nothing borders itself. Holds until the engine recomputes the adjacency, and does not touch neighbourRegionCount - no region is implied by a faction bit. |
 | `neighbourRegionCount` | `int` | read-only | How many regions border this faction's territory. |
 | `netIncome` | `int` | read-only | Farms + trade + taxes + mining + king's purse - upkeep - wages, this turn. |
 | `portCount` | `int` | read-only | How many port buildings the faction owns. |
+| `projectedIncome` | `int` | read/write | What the treasury actually gains at the end of this turn, and the number the campaign HUD shows in brackets: `netIncome` plus merchants, miscellaneous and the tribute balance, less the games not yet billed during this faction's own turn. Writing it sets the raw per-turn income, which the engine rebuilds from the ledger on any economic change - write it late. |
 | `record` | `FactionRecord?` | read-only | The faction's descr_sm_factions record - colours, culture, banner indices, horde parameters, the roman/barbarian/eastern/slave flags. Read-only: the record is the database row for this faction id, so there is no other one to point at. |
-| `regionsAtStart` | `int` | read-only | How many regions the faction owned when the campaign began. |
+| `regionsAtStart` | `int` | read/write | How many regions the faction owned when the campaign began. Taken once and then only saved, so a write stands for the rest of the campaign. Its one reader reports "owned now minus this" in unsigned arithmetic, so a value above the current count reads back as a huge gain rather than a loss. |
 | `regionsCaptured` | `int` | read/write | Regions captured. Medieval II only - Rome keeps no such counter. |
 | `regionsLost` | `int` | read/write | Regions lost. Medieval II only. |
 | `religionId` | `int` | read/write | The faction's religion index, -1 for none. Medieval II only; reads 0 in Rome. |
-| `revoltReason` | `int` | read-only | Why this faction last revolted. Engine-written. Medieval II only. |
+| `revoltReason` | `int` | read/write | Why this faction last revolted: 0 end of turn, 1 excommunication, 2 a new leader. A write holds until the engine resets it next round or the next revolt overwrites it - long enough for the revolt event text to read it. Medieval II only; Rome keeps no revolt cause. |
 | `settlementCount` | `int` | read-only | How many settlements the faction owns. |
+| `smallLogoId` | `int` | read-only | Shared-page sprite id of this faction's SMALL logo (honours the banner override). Load it with UI.loadSpriteById(id, UI.PAGE_SHARED), then draw it with UI.image / UI.imageButton, or point a widget at it with UI.imageSet. |
 | `spendingLimit` | `float` | read/write | The assistants' spend-versus-save balance, 0.0 to 1.0. |
 | `spottedCharacterCount` | `int` | read-only | How many hiding enemy characters this faction has spotted. |
 | `status` | `int` | read/write | 0 alive, 1 death pending, 2 dead, 3 dead until resurrected, 4 dead until emerged (Medieval II only). |
 | `trackedFactionCount` | `int` | read-only | How many per-faction battle records this faction keeps. |
-| `treasuryAtTurnStart` | `int` | read-only | What the treasury held at the start of this round. Engine-snapshotted. |
+| `treasuryAtTurnStart` | `int` | read/write | What the treasury held at the start of this round - a record of the past, not a balance. Writing it moves the "change since last turn" figure the interface and the AI read, and moves no money; the engine re-snapshots it next round. |
 | `unitsLost` | `int` | read/write | Units lost. Medieval II only. |
 | `unitsRecruited` | `int` | read/write | Units recruited. Medieval II only. |
 | `valid` | `bool` | read-only | True while the object this reference names is still alive. Every other member of a dead reference reads null; reading one is never an error. |
@@ -296,6 +300,27 @@ A fort by index, 0-based.
 | `index` | `int` | 0 .. fortCount-1. |
 
 **Returns** `Fort?` — null when out of range.
+
+### foundSettlement
+
+```
+Faction.foundSettlement(x: int, y: int, name: string, level: int, castle: bool, secondary: bool) -> Settlement?
+```
+
+Found a settlement for this faction at a tile. The result is indistinguishable from one declared in descr_strat: region label, rally point, area of influence, a fishing village on a coastal region, roads and farms, recruitment pool and capabilities are all set up. Every refusal - a taken name, an unbuildable tile, a tile bordering another settlement or fort, the wrong settlement slot state - is logged with the reason.
+
+A region has one MAIN settlement, which alone decides who owns the province, and any number of SECONDARY ones alongside it. A secondary may belong to a different faction from the region without changing who owns it.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `x` | `int` |  |
+| `y` | `int` |  |
+| `name` | `string` | internal name; must be unique and non-empty. |
+| `level` | `int` | a settlement level, village .. huge city. |
+| `castle` | `bool` | Medieval II only; ignored in Rome. |
+| `secondary` | `bool` | false founds the region's main settlement and needs the slot free; true founds a satellite and needs a main to already be there. |
+
+**Returns** `Settlement?` — null when it was refused.
 
 ### hasMilitaryAccess
 
@@ -570,12 +595,12 @@ Create a general or agent with one unit under him.
 | `name` | `string` | short name. |
 | `lastName` | `string` | "" splits `name` into both parts. |
 | `characterType` | `int` |  |
-| `label` | `string` | accepted and ignored. |
+| `label` | `string` | script label, ignored if label already exists |
 | `portrait` | `string` |  |
 | `x` | `int` |  |
 | `y` | `int` |  |
 | `age` | `int` |  |
-| `family` | `bool` | accepted and ignored. |
+| `family` | `bool` | a family member, hung under an available father (or made family head when he leads the faction). With no free child slot anywhere in the tree he is spawned as an ordinary non-family general instead, as `spawn_army` does, and a warning is logged. |
 | `subFaction` | `int` |  |
 | `unitIndex` | `int` | EDU record index; negative for none. |
 | `experience` | `int` |  |

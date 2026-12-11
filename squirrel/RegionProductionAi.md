@@ -25,7 +25,7 @@ What the AI intends to build and recruit in ONE region. Held as (faction, region
 | `regionId` | `int` | read-only | The region this controller runs. |
 | `settlement` | `Settlement?` | read-only | The settlement in that region, or null if it has none. |
 | `spyBias` | `int` | read/write | Local recruitment bias towards spies. |
-| `underControl` | `bool` | read-only | Whether the settlement is under this faction's control right now. Recomputed every turn from ownership. |
+| `underControl` | `bool` | read/write | Whether this faction's production AI is running the settlement: while it is set the faction-wide controller counts the settlement in and issues build and recruit orders for it. Recomputed once per AI turn from who owns the settlement, so a written value holds for the rest of the current turn. It does not touch the ten-turn counter that eventually retires the controller. |
 | `valid` | `bool` | read-only | True while the object this reference names is still alive. Every other member of a dead reference reads null; reading one is never an error. |
 
 ## Methods

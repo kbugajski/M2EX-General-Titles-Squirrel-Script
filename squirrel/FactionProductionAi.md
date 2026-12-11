@@ -11,14 +11,14 @@ A faction's global production controller: the build and recruit priorities every
 | Name | Type | Access | Description |
 | --- | --- | --- | --- |
 | `aiFaction` | `FactionAi?` | read-only | The AI controller that owns these priorities. |
-| `balancedRegionCount` | `int` | read-only | Regions being run as balanced centres. |
+| `balancedRegionCount` | `int` | read/write | Regions being run as balanced centres. Writable, and it behaves as a bias knob rather than a count: its only reader compares it against the faction's region total to decide how badly the AI wants another region of this type. The engine maintains it incrementally and never recomputes it, so a written value is neither overwritten nor healed - the bias lasts. |
 | `buildingPersona` | `int` | read/write | Building-production persona: 0 balanced, 1 religious, 2 trader, 3 comfort, 4 bureaucrat, 5 craftsman, 6 sailor, 7 fortified. |
-| `culturalRegionCount` | `int` | read-only | Regions being run as culture centres. |
-| `financialRegionCount` | `int` | read-only | Regions being run as financial centres. |
+| `culturalRegionCount` | `int` | read/write | Regions being run as culture centres. See balancedRegionCount. |
+| `financialRegionCount` | `int` | read/write | Regions being run as financial centres. See balancedRegionCount. |
 | `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
-| `growthRegionCount` | `int` | read-only | Regions being run for population growth. |
+| `growthRegionCount` | `int` | read/write | Regions being run for population growth. See balancedRegionCount. |
 | `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
-| `militaryRegionCount` | `int` | read-only | Regions being run as military centres. |
+| `militaryRegionCount` | `int` | read/write | Regions being run as military centres. See balancedRegionCount. |
 | `regionControllerCount` | `int` | read-only | How many per-region production controllers this faction runs. |
 | `troopPersona` | `int` | read/write | Troop-production persona. Changes what the AI builds but NOT its sally and risk values, which were bound when the AI object was created. |
 | `valid` | `bool` | read-only | True while the object this reference names is still alive. Every other member of a dead reference reads null; reading one is never an error. |

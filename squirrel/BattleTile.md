@@ -2,7 +2,7 @@
 
 *Squirrel (house API) · type*
 
-One 2-metre battlefield tile. The grid is 1000 by 1000 over world coordinates -1000 .. +1000.
+One 2-metre battlefield tile. The grid is 1000 by 1000 over world coordinates -1000 .. +1000. Battle only.
 
 [← index](../README.md)
 

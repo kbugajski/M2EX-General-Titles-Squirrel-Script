@@ -2,7 +2,7 @@
 
 *Squirrel (house API) · type*
 
-A hill the AI considers worth defending.
+A hill the AI considers worth defending. Battle only.
 
 [← index](../README.md)
 
@@ -10,15 +10,15 @@ A hill the AI considers worth defending.
 
 | Name | Type | Access | Description |
 | --- | --- | --- | --- |
-| `defensibleLength` | `float` | read-only | Its defensible length. Not an enclosed area. |
-| `firstLine` | `TerrainLine?` | read-only | The first segment of its ridge line. |
+| `defensibleLength` | `float` | read/write | Its defensible length. Not an enclosed area. Writable: summed from the segment lengths once and not recomputed. |
+| `firstLine` | `TerrainLine?` | read-only | The first segment of its ridge line. Not writable: it is where the hill's segment walk starts, and the walk ends only at the hill's matching end line. |
 | `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
 | `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
-| `radius` | `float` | read-only | Its radius. |
+| `radius` | `float` | read/write | Its radius. Writable: the suitability score, the on-hill test and the defend-hill objective all use it live. |
 | `valid` | `bool` | read-only | True while the object this reference names is still alive. Every other member of a dead reference reads null; reading one is never an error. |
-| `x` | `float` | read-only | Its centre. |
-| `y` | `float` | read-only | Its centre height. |
-| `z` | `float` | read-only | Its centre. |
+| `x` | `float` | read/write | Its centre. Writable: this is the AI's model of the hill, summarised once when the battle opens and read live afterwards, so the write holds for the battle. |
+| `y` | `float` | read/write | Its centre height. Writable: this is the AI's model of the hill, summarised once when the battle opens and read live afterwards, so the write holds for the battle. |
+| `z` | `float` | read/write | Its centre. Writable: this is the AI's model of the hill, summarised once when the battle opens and read live afterwards, so the write holds for the battle. |
 
 ## Methods
 

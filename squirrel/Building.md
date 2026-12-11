@@ -23,6 +23,21 @@ One constructed building inside a settlement. Not the export_descr_buildings rec
 
 ## Methods
 
+### infoVisibleTo
+
+```
+Building.infoVisibleTo(faction: Faction, category: int) -> bool
+```
+
+Whether `faction` may see a category of this building's info under the spying rules (owner sees all). `category` is an Enum.SpyInfo value - for a building the one that matters is plugIns; port and fortification cards always show.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `faction` | `Faction` | the viewing faction. |
+| `category` | `int` | An Enum.SpyInfo value. |
+
+**Returns** `bool` — whether that category is visible to `faction`.
+
 ### isValid
 
 ```
@@ -32,4 +47,14 @@ Building.isValid() -> bool
 The `valid` property, for callers who prefer a call.
 
 **Returns** `bool` — True while the object is still alive.
+
+### showInfoScroll
+
+```
+Building.showInfoScroll() -> bool
+```
+
+Open the building info scroll on this building, as right-clicking its card does. It TOGGLES, like the unit one: called again for the same building it closes the scroll, so call it once per right-click and not per frame.
+
+**Returns** `bool` — False when there is no campaign UI up.
 

@@ -10,9 +10,9 @@ A sea frontier: a region reachable by ship, and the trade it carries.
 
 | Name | Type | Access | Description |
 | --- | --- | --- | --- |
-| `exportValue` | `int` | read-only | Income from sending a trade fleet. |
+| `exportValue` | `int` | read/write | Income from sending a trade fleet. Recomputed every end of round; your value holds until then. Signed. |
 | `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
-| `importValue` | `int` | read-only | Income from receiving one. |
+| `importValue` | `int` | read/write | Income from receiving one. Same recompute and same lifetime. |
 | `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
 | `reachableTileCount` | `int` | read-only | Landing tiles this frontier offers. |
 | `regionId` | `int` | read-only | The region on the other side. |

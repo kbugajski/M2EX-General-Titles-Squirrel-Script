@@ -12,7 +12,7 @@ A mercenary pool from descr_mercenaries.txt. Addressed by its index, which the e
 | --- | --- | --- | --- |
 | `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
 | `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
-| `name` | `string` | read-only | The pool's id. |
+| `name` | `string` | read/write | The pool's id from descr_mercenaries.txt. Safe to write because nothing resolves a pool by it - regions hold the pool by pointer and entries by index. Stored in the save, so a rename persists. An empty name is refused. |
 | `unitCount` | `int` | read-only | How many entries the pool has. |
 | `valid` | `bool` | read-only | True while the object this reference names is still alive. Every other member of a dead reference reads null; reading one is never an error. |
 

@@ -9,12 +9,16 @@
 //  However, script 'saves' info about general lastname, and after loosing such ancillary,
 //  character will gain back its original lastname
 //
-//	Important: Unlike firstNames in 'descr_ancillaries_name_counts.nut',
+//	IMPORTANT:
+//	Unlike firstNames in 'descr_ancillaries_name_counts.nut',
 //  here, by 'lastName' script expects as lastname key entries(inside 'data/descr_names.txt' file), not the displayable ones (inside 'data/text/names.txt' file)
 //
 // 	Value of each inner key (lastName) is irrelevent, so I used 'true' as value for each one,
 // 	as script only checks if such key exists
-
+//
+//	IMPORTANT
+//  Setting inner-table (with byNames) for title (ancillary) empty, will always make general 'hide' thier byName(lastName), regardless what actual lastname he has (look at second example)
+//
 local data = {
 		// TEMPLATE:
 		// ["{ancillaryKey1}"] = {
@@ -27,9 +31,9 @@ local data = {
 		// ["dearmad_tripoli"] = {
 		// 		["de_Tripoli"] = true
 		// },
-		// ["{dearmad_flanders}"] = {
-		// 		["{of_Flanders}"] = true,
-		// }
+		// ["dearmad_hre"] = {} <- getting this title (ancillary) will make generals always hide its byName(lastName)
+
+
 		["tripoli"] = {
 			["de Tripoli"] = true
 		}

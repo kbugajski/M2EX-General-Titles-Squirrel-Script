@@ -8,7 +8,10 @@ local getItem = helper.getNullable;
 let tableKey = globals.displayedTitleOfGeneral;
 
 
-
+local p = function(msg:string){
+    if(helper.debugMode)
+        helper.p($"[DISPLAYED_TITLE_SERVICE]{msg}");
+}
 
 //---------------------------------------------------------------------
 // get anci for general label
@@ -17,19 +20,20 @@ function get(label: string): string|null{
     local table = ::persistent[globals.PERSISTENT_ROOT][tableKey];
     local item: string|null = getItem(table, label);
     
-    return item
+    return item;
 }
 
 // set anci as displayed for label, retunrs true on success,
 // false on failure
 function add(label: string, anciKey: string ): bool{
+    p($"Adding/updating label: '{label}, anciKey: '{anciKey}'");
     local table = ::persistent[globals.PERSISTENT_ROOT][tableKey];
     if(!(label in table)){
         table[label] <- anciKey;
         return true;
     }
 
-    table[anciKey] = anciKey;
+    table[label] = anciKey;
     return true;
 }
 
@@ -42,7 +46,7 @@ function remove(label: string): bool{
     if(item == null)
         return false;
 
-    table.$rawdelete[label];
+    table[label] = null;
     return true;
 }
 

@@ -24,7 +24,7 @@ Whether the AI is allowed to hire mercenaries at the current difficulty.
 difficulty.brigandChanceAi() -> float
 ```
 
-Multiplier on brigand spawn frequency in AI territory.
+Multiplier on brigand spawn frequency in AI territory. Must be >= 0. The prologue overrides it with a flat 0.33.
 
 **Returns** `float` — The current value.
 
@@ -34,7 +34,7 @@ Multiplier on brigand spawn frequency in AI territory.
 difficulty.brigandChancePlayer() -> float
 ```
 
-Multiplier on brigand spawn frequency in the human player's territory.
+Multiplier on brigand spawn frequency in the human player's territory. Must be >= 0. Difficulty itself leaves this at 1.0 below Extreme, so raising it re-enables something the fairness pass switched off.
 
 **Returns** `float` — The current value.
 
@@ -44,7 +44,7 @@ Multiplier on brigand spawn frequency in the human player's territory.
 difficulty.brigandControllerTargetSettlements() -> bool
 ```
 
-Whether brigand stacks are allowed to attack the human player's settlements.
+Whether brigand stacks are allowed to attack the human player's settlements. Difficulty clears this below Extreme, so setting it true re-enables something the fairness pass switched off.
 
 **Returns** `bool` — The current value.
 
@@ -64,7 +64,7 @@ The original game's veto on the AI attacking another AI's defended settlement. N
 difficulty.experienceBonusAi() -> int
 ```
 
-Flat experience bonus on units the AI recruits.
+Extra post-battle experience awards an AI unit gets - a rate, not a chevron count. 0 to 36; 36 already maxes a raw soldier in one battle. Applies to units that FOUGHT, not to units recruited.
 
 **Returns** `int` — The current value.
 
@@ -74,7 +74,7 @@ Flat experience bonus on units the AI recruits.
 difficulty.farmingIncomeModifierPlayer() -> float
 ```
 
-Multiplier on the HUMAN player's farming income. Always 1.0, for the same reason.
+Multiplier on the HUMAN player's farming income. Must be >= 0; same story as the tax field above.
 
 **Returns** `float` — The current value.
 
@@ -94,7 +94,7 @@ The original game's forced naval invasion. No longer used - difficulty biases wh
 difficulty.incomeBonusAi() -> int
 ```
 
-Flat per-turn money the AI is handed.
+Flat per-turn florins each AI faction is handed. Any value, negative included (an income penalty). Scaled down above five regions, and paid in full plus 1000 to a faction flagged as needing special assistance.
 
 **Returns** `int` — The current value.
 
@@ -104,7 +104,7 @@ Flat per-turn money the AI is handed.
 difficulty.incomeModifierAi() -> float
 ```
 
-Multiplier on AI income at the current difficulty.
+Multiplier on AI income at the current difficulty. Must be >= 0. It multiplies the always-on 1.1 AI baseline rather than replacing it, so 1.0 means "no boost on top", not "no AI advantage".
 
 **Returns** `float` — The current value.
 
@@ -134,7 +134,7 @@ The original game's public-order penalty scaled off settlement growth. No longer
 difficulty.playerRegionValueModifier() -> float
 ```
 
-How much more the AI values a region the human player owns when it picks targets.
+How much more the AI values a region the human player owns when it picks targets. Must be >= 0; it scales the region's desire, so 1.0 is neutral and below 1.0 steers the AI away from the player.
 
 **Returns** `float` — The current value.
 
@@ -144,7 +144,7 @@ How much more the AI values a region the human player owns when it picks targets
 difficulty.popGrowthBonusAi() -> int
 ```
 
-Flat population-growth bonus the AI gets.
+Flat growth pips the AI's settlements get; 1 pip = 0.5% population a turn. -200 to 25, the same interval the settlement clamps its own pip total to - this one is added after that clamp, so nothing downstream bounds it.
 
 **Returns** `int` — The current value.
 
@@ -154,7 +154,7 @@ Flat population-growth bonus the AI gets.
 difficulty.publicOrderBonusAi() -> int
 ```
 
-Flat public-order bonus the AI gets.
+Flat order pips the AI's settlements get; 1 pip = 5 order. Any value: the settlement clamps the pip sum afterwards.
 
 **Returns** `int` — The current value.
 
@@ -178,7 +178,7 @@ Whether the AI is allowed to hire mercenaries at the current difficulty.
 difficulty.setBrigandChanceAi(value: float) -> bool
 ```
 
-Multiplier on brigand spawn frequency in AI territory.
+Multiplier on brigand spawn frequency in AI territory. Must be >= 0. The prologue overrides it with a flat 0.33.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -192,7 +192,7 @@ Multiplier on brigand spawn frequency in AI territory.
 difficulty.setBrigandChancePlayer(value: float) -> bool
 ```
 
-Multiplier on brigand spawn frequency in the human player's territory.
+Multiplier on brigand spawn frequency in the human player's territory. Must be >= 0. Difficulty itself leaves this at 1.0 below Extreme, so raising it re-enables something the fairness pass switched off.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -206,7 +206,7 @@ Multiplier on brigand spawn frequency in the human player's territory.
 difficulty.setBrigandControllerTargetSettlements(value: bool) -> bool
 ```
 
-Whether brigand stacks are allowed to attack the human player's settlements.
+Whether brigand stacks are allowed to attack the human player's settlements. Difficulty clears this below Extreme, so setting it true re-enables something the fairness pass switched off.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -234,7 +234,7 @@ The original game's veto on the AI attacking another AI's defended settlement. N
 difficulty.setExperienceBonusAi(value: int) -> bool
 ```
 
-Flat experience bonus on units the AI recruits.
+Extra post-battle experience awards an AI unit gets - a rate, not a chevron count. 0 to 36; 36 already maxes a raw soldier in one battle. Applies to units that FOUGHT, not to units recruited.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -248,7 +248,7 @@ Flat experience bonus on units the AI recruits.
 difficulty.setFarmingIncomeModifierPlayer(value: float) -> bool
 ```
 
-Multiplier on the HUMAN player's farming income. Always 1.0, for the same reason.
+Multiplier on the HUMAN player's farming income. Must be >= 0; same story as the tax field above.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -276,7 +276,7 @@ The original game's forced naval invasion. No longer used - difficulty biases wh
 difficulty.setIncomeBonusAi(value: int) -> bool
 ```
 
-Flat per-turn money the AI is handed.
+Flat per-turn florins each AI faction is handed. Any value, negative included (an income penalty). Scaled down above five regions, and paid in full plus 1000 to a faction flagged as needing special assistance.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -290,7 +290,7 @@ Flat per-turn money the AI is handed.
 difficulty.setIncomeModifierAi(value: float) -> bool
 ```
 
-Multiplier on AI income at the current difficulty.
+Multiplier on AI income at the current difficulty. Must be >= 0. It multiplies the always-on 1.1 AI baseline rather than replacing it, so 1.0 means "no boost on top", not "no AI advantage".
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -332,7 +332,7 @@ The original game's public-order penalty scaled off settlement growth. No longer
 difficulty.setPlayerRegionValueModifier(value: float) -> bool
 ```
 
-How much more the AI values a region the human player owns when it picks targets.
+How much more the AI values a region the human player owns when it picks targets. Must be >= 0; it scales the region's desire, so 1.0 is neutral and below 1.0 steers the AI away from the player.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -346,7 +346,7 @@ How much more the AI values a region the human player owns when it picks targets
 difficulty.setPopGrowthBonusAi(value: int) -> bool
 ```
 
-Flat population-growth bonus the AI gets.
+Flat growth pips the AI's settlements get; 1 pip = 0.5% population a turn. -200 to 25, the same interval the settlement clamps its own pip total to - this one is added after that clamp, so nothing downstream bounds it.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -360,7 +360,7 @@ Flat population-growth bonus the AI gets.
 difficulty.setPublicOrderBonusAi(value: int) -> bool
 ```
 
-Flat public-order bonus the AI gets.
+Flat order pips the AI's settlements get; 1 pip = 5 order. Any value: the settlement clamps the pip sum afterwards.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -374,7 +374,7 @@ Flat public-order bonus the AI gets.
 difficulty.setTaxIncomeModifierPlayer(value: float) -> bool
 ```
 
-Multiplier on the HUMAN player's tax income. Always 1.0: difficulty never alters the player's own economy.
+Multiplier on the HUMAN player's tax income. Must be >= 0. Difficulty leaves it at 1.0 on every level - that is a ruling about the difficulty table, not about this field, so a script may still scale the player's take.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -388,7 +388,7 @@ Multiplier on the HUMAN player's tax income. Always 1.0: difficulty never alters
 difficulty.taxIncomeModifierPlayer() -> float
 ```
 
-Multiplier on the HUMAN player's tax income. Always 1.0: difficulty never alters the player's own economy.
+Multiplier on the HUMAN player's tax income. Must be >= 0. Difficulty leaves it at 1.0 on every level - that is a ruling about the difficulty table, not about this field, so a script may still scale the player's take.
 
 **Returns** `float` — The current value.
 

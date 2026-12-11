@@ -18,6 +18,7 @@ Category and class collapsed into one classification, which is how the AI reason
 | `lightInfantry` | `int` | constant | Light infantry. |
 | `missileCavalry` | `int` | constant | Missile cavalry. |
 | `missileInfantry` | `int` | constant | Missile infantry. |
+| `monster` | `int` | constant | Monsters. |
 | `nonCombatant` | `int` | constant | Non-combatant. |
 | `siegeWeapon` | `int` | constant | Siege weapon. |
 | `spearmenInfantry` | `int` | constant | Spearmen. |

@@ -17,11 +17,17 @@ import "generalTitles/services/mutable_tables/CurrentHolderService" as s_holderT
 import "generalTitles/services/mutable_tables/DisplayedTitleService" as s_displayedTitleTrack;
 import "generalTitles/services/mutable_tables/HolderCountsService" as s_countTrack;
 
+// enums
+import "generalTitles/enums" as enums;
+
 //others
 import "generalTitles/managers/GeneralNameManager" as m_namer;
 
 //if key not found, returns null
 local getItem = helper.getNullable;
+
+// persistent
+local pers = ::persistent;
 
 // print
 local p = helper.p;
@@ -58,15 +64,19 @@ function generalRecivedAnci(general: any, anciKey: string){
         return;
     }
 
-    local ignoreMode = s_anciIgnore.get(anciKey) ?? globals.NoIgnore;
+    local ignoreMode = s_anciIgnore.get(anciKey) ?? enums.IgnoreMode.NoIgnore;
 
-    if(ignoreMode == globals.Default){
+    if(ignoreMode == enums.IgnoreMode.Default){
         p("Ancillary is ignore mode default")
         return;
     }
+
+    if(general.label == null || general.label == ""){
+        helper.setCharacterLabel(general);
+    }
         
     //check if character has label
-    local isCountable = ignoreMode == globals.NoCount ? false : true;
+    local isCountable = ignoreMode == enums.IgnoreMode.NoCount ? false : true;
     isCountable == true ? p("Title is countable.") : p("Title is not coutnable");
     // check if ancillary is was held ealier, and update that
     local previousHolderLabel = s_holderTrack.get(anciKey);
@@ -86,9 +96,12 @@ function generalRecivedAnci(general: any, anciKey: string){
     s_holderTrack.add(anciKey, label);
     
     if(isCountable){
-        local track: number| null = getIfInAliveTrack(label, anciKey);
+        local track: number|null = getIfInAliveTrack(label, anciKey);
+        p($"Track: '{track}'")
         if(track == null){
+            p("Track is null");
             local count = increaseCountForName(anciKey, currName);
+            p($"Count: '{count}'")
             s_aliveTrack.add(label, anciKey, count);   
         }
     }
@@ -110,11 +123,10 @@ handleTitleTransferFromPerviousOwner = function (label: string, anciKey: string)
 }
 
 refreshTitle = function(general: any){
-    local label;
-    if(general.label == null || general.label == ""){}
-        helper.setCharacterLabel(general);
+    local label = general.label;
+   
 
-    label = general.label;
+
 
     removeTitleFromGeneral(general);
     
@@ -126,8 +138,8 @@ refreshTitle = function(general: any){
     // get reamainng titles
     local remaing_titles: array|null = getCharacterTitles(label);
 
-    if(remaing_titles == null){
-        p($"Remaining titles is null");
+    if(remaing_titles == null || remaing_titles.len() == 0){
+        p($"Remaining titles is null or empty.  ");
         return;
         
     }
@@ -135,21 +147,19 @@ refreshTitle = function(general: any){
     p($"New title to apply: '{newTitleToApply}'");
 
     //check if we need to apply new title to pervous holder
-    local newTitleIgnoreMode = s_anciIgnore.get(newTitleToApply) ?? globals.NoIgnore;
+    local newTitleIgnoreMode = s_anciIgnore.get(newTitleToApply) ?? enums.IgnoreMode.NoIgnore;
     p($"New title ignore mode: {newTitleIgnoreMode}");
-    if(newTitleIgnoreMode == globals.Default){
+    if(newTitleIgnoreMode == enums.IgnoreMode.Default){
         return;
     }
 
     local countForNewTitle: number|null = null;
-
-    if(newTitleIgnoreMode != globals.NoCount){
-        countForNewTitle = getIfInAliveTrack(general.label, newTitleToApply)
+    //p($"New title ignore mode: {newTitleIgnoreMode}, globals.NoCount: '{globals.NoCount}'");
+    if(newTitleIgnoreMode != enums.IgnoreMode.NoCount){
+        p("Getting track count");
+        countForNewTitle = getIfInAliveTrack(label, newTitleToApply)
     }
-
-
-
-    
+    p($"countForNewTitle: '{countForNewTitle}'");
     applyTitleToGeneral(general, newTitleToApply, countForNewTitle);
 }
 
@@ -173,7 +183,7 @@ getCharacterTitles = function(label: string): array|null{
         local isType = s_anciTypes.isFound(ancillary.type);
 		if (isType) {
             local ignoreMode: number|null = s_anciIgnore.get(ancillary.name);
-            if(ignoreMode == null || ignoreMode != globals.Default)
+            if(ignoreMode == null || ignoreMode != enums.IgnoreMode.Default)
 			    result.append(ancillary.name);
 		}
 	}
@@ -202,17 +212,18 @@ getCharacterHighestLevelTitle = function(titles: array): string|null{
     return highest_acni;
 }
 
-applyTitleToGeneral = function(general: any, anciKey: string, count: number|null = null){
+applyTitleToGeneral = function(general: any, anciKey: string, count: number|null){
     p("Applytitle to general hit")
     local anicName: any = s_anciOverrieds.get(anciKey);
-    if(anicName == null)
-        anicName = ::vnv.ancillary(anciKey);
-
-    anicName = anicName.displayName;
+    if(anicName == null){
+        local ancillary = ::vnv.ancillary(anciKey);
+        anicName = ancillary.displayName;
+    }
+    p($"AnciName: '{anicName}'");
     local currName: string = general.displayFirstName;
     local newName = m_namer.applyTitle(currName, anicName);
     newName = m_namer.applyCount(newName, count);
-    
+    p($"New general name: '{newName}'");
     general.shortName = newName;
 
     //update displate title
@@ -224,7 +235,23 @@ applyTitleToGeneral = function(general: any, anciKey: string, count: number|null
     if(lastName == "")
         return;
 
-    local isLastNameRemoved = s_anciByNames.isFound(anciKey, lastName);
+    local isLastNameRemoved: bool = false;
+    local fullName: string = general.displayName;
+    
+    // first check global byName mode
+    local byNameMode: number = pers[globals.PERSISTENT_ROOT][globals.BYNAME_MODE_KEY];
+    if(byNameMode == enums.LastNameHide.Always){
+        p($"Global byName hide mode is always");
+        isLastNameRemoved = true;
+    }
+    else if(byNameMode == enums.LastNameHide.CharLimit){
+        p($"Global byName hide mode is CharLimit, fullname: '{fullName}', len(): '{fullName.len()}'");
+        isLastNameRemoved = fullName.len() > pers[globals.PERSISTENT_ROOT][globals.BYNAME_HIDE_CHAR_KEY] ? true : false;
+    }
+
+    // then check indvidually
+    if(!isLastNameRemoved)
+        isLastNameRemoved = s_anciByNames.isFound(anciKey, lastName);
 
     if(isLastNameRemoved == false)
         return;
@@ -248,14 +275,14 @@ removeTitleFromGeneral =function(general: any){
     if(decsion == null)
         return;
 
-    local name: string|null = s_anciOverrieds.get(anciKey);
+    local name: any = s_anciOverrieds.get(anciKey);
     if(name == null)
-        name = ::vnv.ancillary(anciKey);
+        name = ::vnv.ancillary(anciKey).displayName;
     
     local firstName: string = general.displayFirstName;
     local newName: string = m_namer.removeTitle(firstName, name);
     if(decsion){
-        newName = m_namer.removeCount(newName, name);
+        newName = m_namer.removeCount(newName);
     }
 
     general.shortName = newName;
@@ -269,21 +296,21 @@ removeTitleFromGeneral =function(general: any){
     }
 
     //check if byName needs to be restored
-    local oldByName: string|null = s_byNameTrack(label);
+    local oldByName: string|null = s_byNameTrack.get(label);
     if(oldByName == null)
         return;
 
-    general.shortName = oldByName;
+    general.lastName = oldByName;
 }
 
 isCountableOrNullIfIgnore = function(anciKey: string) :bool|null{
-    local ignoreMode = s_anciIgnore.get(anciKey) ?? globals.NoIgnore;
+    local ignoreMode = s_anciIgnore.get(anciKey) ?? enums.IgnoreMode.NoIgnore;
 
-    if(ignoreMode == globals.Default)
+    if(ignoreMode == enums.IgnoreMode.Default)
         return null;
         
     //check if character has label
-    local isCountable = ignoreMode == globals.NoCount ? false : true;
+    local isCountable = ignoreMode == enums.IgnoreMode.NoCount ? false : true;
     return isCountable;
 }
 
@@ -296,7 +323,12 @@ getSanatizedName = function(general: any): string{
     
     local modeOrCounted: bool|null = isCountableOrNullIfIgnore(anciKey);         
 
-    name = m_namer.removeTitle(name);
+    local titleDisplay: string|null = s_anciOverrieds.get(anciKey);
+    if(titleDisplay == null){
+        titleDisplay = ::vnv.ancillary(anciKey).displayName;
+    }
+    p($"Title to display: '{titleDisplay}'")
+    name = m_namer.removeTitle(name, titleDisplay);
 
     if(modeOrCounted)
         name = m_namer.removeCount(name);

@@ -14,7 +14,7 @@ A road on the strategy map. Addressed by its slot in the road manager, which onl
 | `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
 | `id` | `int` | read-only | The road's slot in the road manager. |
 | `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
-| `isTruncated` | `bool` | read-only | Whether the road still has an unbuilt remainder. |
+| `isTruncated` | `bool` | read/write | Whether the road still has an unbuilt remainder. Writing false LAYS it, through the engine's own link-to-existing-road: the tiles get stamped, the far region's frontier gets the road and the aerial map extends it. Writing true is refused - a road can be finished but not un-built. |
 | `regionEnd` | `int` | read-only | The region it ends in. |
 | `regionStart` | `int` | read-only | The region the road starts in. |
 | `tradeValue` | `int` | read/write | Trade carried by this road. |

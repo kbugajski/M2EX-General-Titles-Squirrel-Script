@@ -12,10 +12,11 @@ A faction's descr_sm_factions record. Addressed by faction id and alive for the 
 | --- | --- | --- | --- |
 | `canBuildSiegeTowers` | `bool` | read/write | Whether the faction can build siege towers. M2 only. |
 | `canHavePrincess` | `bool` | read/write | Whether the faction gets princesses. M2 only. |
+| `canHomeless` | `bool` | read/write | Whether the faction may exist with zero settlements without becoming a horde. Resets on reload unless descr_sm_factions has can_homeless yes. |
 | `canHorde` | `bool` | read/write | Whether the faction hordes when it loses its last settlement. |
 | `canSap` | `bool` | read/write | Whether the faction can sap walls. |
 | `canTransmitPlague` | `bool` | read/write | Whether the faction's armies carry and suffer the plague. M2 only. |
-| `cultureId` | `int` | read-only | The record's culture index. Read-only: a live faction keeps a separate copy of its culture, and the portrait pools, settlement plans and reverse index are all built from the load-time value. |
+| `cultureId` | `int` | read/write | The record's culture index. Writing moves the record, the live faction built from it and the culture's faction list together - the same operation as Faction.cultureId, entered from the database side. Unit and building ownership were resolved at load and existing settlements, forts and ports keep their models, so only what is built afterwards uses the new culture. |
 | `disbandToPools` | `bool` | read/write | Whether disbanded units return to the recruitment pools. M2 only. |
 | `displayName` | `string` | read-only | The faction's name as shown to the player. Empty when the faction has no localised entry. |
 | `factionId` | `int` | read-only | The faction id this record belongs to. |
@@ -87,7 +88,7 @@ Set the battle model this faction's generals or named characters use.
 FactionRecord.setStratModel(model: string, characterType: int, level: int) -> bool
 ```
 
-Set the campaign-map model this faction uses for one character type at one rank level. Rome has a single level, so anything but 0 is refused there.
+Set the campaign-map model this faction uses for one character type at one rank level. Levels beyond what descr_character.txt declares are refused.
 
 | Parameter | Type | Description |
 | --- | --- | --- |

@@ -10,11 +10,11 @@ One export_descr_character_traits.txt trait definition, shared by every characte
 
 | Name | Type | Access | Description |
 | --- | --- | --- | --- |
-| `antiTraitCount` | `int` | read-only | How many anti-traits it lists. |
+| `antiTraitCount` | `int` | read/write | How many anti-traits it lists. Can be LOWERED, which drops the tail so those rules stop applying from the next trait gain on - nothing holds a pointer into this list, unlike the levels. Raising it is refused: the layer cannot invent which trait a new entry opposes. |
 | `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
-| `index` | `int` | read-only | The trait's position in the trait database. |
+| `index` | `int` | read-only | The trait's position in the trait database. Read-only, and a genuine SAVE KEY: a save stores this int for every trait every character holds, and for the epithet, and the load resolves it back by position. Rename with `name`. |
 | `isHidden` | `bool` | read/write | Whether the trait is hidden from the player. |
-| `levelCount` | `int` | read-only | ONE OVER the number of authored levels: index 0 of the level array is a synthetic level-0 entry the parser pushes before reading any Level line. `getLevel` adds the 1 for you. |
+| `levelCount` | `int` | read-only | ONE OVER the number of authored levels: index 0 of the level array is a synthetic level-0 entry the parser pushes before reading any Level line. `getLevel` adds the 1 for you. Read-only: every character holding this trait caches a POINTER into the level array, so resizing it - either way, since growing reallocates - dangles all of them. Edit export_descr_character_traits. |
 | `name` | `string` | read/write | The internal name. Renaming breaks every trigger that names the old one; logged loudly. |
 | `noGoingBackLevel` | `int` | read/write | The level below which this trait can no longer fall once reached. |
 | `valid` | `bool` | read-only | True while the object this reference names is still alive. Every other member of a dead reference reads null; reading one is never an error. |

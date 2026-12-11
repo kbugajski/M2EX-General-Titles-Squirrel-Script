@@ -10,13 +10,13 @@ The campaign's jihad slot. Same shape as Crusade.
 
 | Name | Type | Access | Description |
 | --- | --- | --- | --- |
-| `endTurn` | `int` | read-only | The turn the join window closes. |
+| `endTurn` | `int` | read/write | ⚠ The turn the LAST jihad ENDED, not the join deadline. Writable 0 .. the current turn. |
 | `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
 | `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
-| `joinWindow` | `int` | read-only | The join window in turns. |
+| `joinWindow` | `int` | read/write | The join window in turns, counted from startTurn. |
 | `muslimReligionId` | `int` | read-only | The religion index of "islam", or -1 when the mod has no such religion. |
-| `outcome` | `int` | read-only | How the last jihad ended: 0 none, 1 success, 2 failure, 3 cancelled. |
-| `startTurn` | `int` | read-only | The turn the jihad was called. |
+| `outcome` | `int` | read/write | How the last jihad ended: 0 none, 1 success, 2 failure, 3 cancelled. ⚠ The RECORD only - stop() ends a running jihad. |
+| `startTurn` | `int` | read/write | The turn the jihad was called. Writable 0 .. the current turn; see Crusade.startTurn. |
 | `target` | `Settlement?` | read-only | The settlement the jihad is called against, or null. |
 | `valid` | `bool` | read-only | True while the object this reference names is still alive. Every other member of a dead reference reads null; reading one is never an error. |
 

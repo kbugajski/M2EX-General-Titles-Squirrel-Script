@@ -18,8 +18,8 @@ The College of Cardinals. Medieval II only.
 | `maxCardinals` | `int` | read/write | How many cardinals the college may hold. Promotions are re-evaluated against it each round, so raising it fills up over the following turns. |
 | `maxPreferati` | `int` | read/write | How many cardinals may be papal candidates. |
 | `pope` | `CharacterRecord?` | read-only | The seated pope's record. |
-| `popeIsOld` | `bool` | read-only | Whether the pope is old or dead - the flag that arms an election. |
-| `popePreviousFactionId` | `int` | read-only | The faction the current pope came from. |
+| `popeIsOld` | `bool` | read/write | ⚠ VESTIGIAL. The name says "is the pope old or dead", but the engine only ever writes it false and nothing reads it - the ageing pass it implies was never written. Kept because EOP exposes it. Writable, and it reads back what you wrote until the next election. |
+| `popePreviousFactionId` | `int` | read/write | The faction the current pope came from. Writable, but ⚠ only with the id of a faction that is PRESENT: the papal scroll dereferences it without checking. |
 | `valid` | `bool` | read-only | True while the object this reference names is still alive. Every other member of a dead reference reads null; reading one is never an error. |
 
 ## Methods

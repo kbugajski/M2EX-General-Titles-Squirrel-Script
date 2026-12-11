@@ -128,7 +128,7 @@ Is a model registered under this number.
 game.models.generateSprite(modelName: string) -> bool
 ```
 
-Render the unit sprite sheet for one battle model. Refuses a model the database does not have and a model marked `no_sprites`; Rome has no sprite generator and always refuses.
+Render the unit sprite sheet for one battle model. Refuses a model the database does not have and a model marked `no_sprites`. Works on both games; on Rome the model set has to be loaded, and there is no no_sprites flag to refuse on.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -142,7 +142,7 @@ Render the unit sprite sheet for one battle model. Refuses a model the database 
 game.models.replaceBattleMap(label: string, x: int, y: int, fileName: string, weather: string, dayTime: string) -> bool
 ```
 
-Point a strategy tile at a different custom battle map, and it wins over a custom_tiles_db.txt entry for the same tile. The filename is relative to the campaign's `custom_tiles` folder. Not saved, so re-apply it after loading. Rome custom tiles carry only the map file, so weather and daytime are ignored there.
+Point a strategy tile at a different custom battle map, and it wins over a custom_tiles_db.txt entry for the same tile. The filename is relative to the campaign's `custom_tiles` folder. Not saved, so re-apply it after loading. `dayTime` works on both games; `weather` is honoured on Medieval II only.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -151,7 +151,7 @@ Point a strategy tile at a different custom battle map, and it wins over a custo
 | `y` | `int` | Tile y. |
 | `fileName` | `string` | Battle map file, e.g. "hornburg_amb.wfc". |
 | `weather` | `string` | Weather pattern name, e.g. "clear". |
-| `dayTime` | `string` | sunrise, morning, midday, afternoon, sunset or night. |
+| `dayTime` | `string` | Medieval II: sunrise, morning, midday, afternoon, sunset, night. Rome: sunrise, midnight, mid_morning, midday, mid_evening, sunset, night - Rome has no afternoon. |
 
 **Returns** `bool` — True when the tile and the filename are both valid.
 

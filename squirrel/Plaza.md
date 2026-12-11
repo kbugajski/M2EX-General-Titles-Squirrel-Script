@@ -2,7 +2,7 @@
 
 *Squirrel (house API) · type*
 
-A capture point - what the engine calls a battle location.
+A capture point - what the engine calls a battle location. Battle only.
 
 [← index](../README.md)
 
@@ -10,19 +10,19 @@ A capture point - what the engine calls a battle location.
 
 | Name | Type | Access | Description |
 | --- | --- | --- | --- |
-| `alliance` | `int` | read-only | Which side is holding it, or -1. |
-| `control` | `float` | read-only | How full the capture bar is, 0 to 1. |
-| `controlPerSecond` | `float` | read-only | How much of the capture bar fills per second - the reciprocal of the hold time. |
+| `alliance` | `int` | read/write | Which side is holding it, or -1. Writable: who is holding it. Re-derived from the soldier totals every pass, and pairs with `capturing`. |
+| `control` | `float` | read/write | How full the capture bar is, 0 to 1. Writable: moves the capture CLOCK, so unlike a bare ratio write it survives the next update. Only meaningful while somebody is holding the location. |
+| `controlPerSecond` | `float` | read/write | How much of the capture bar fills per second - the reciprocal of the hold time. Writable on Medieval II: sets the HOLD TIME the rate is the reciprocal of, and the halfway advisor threshold with it. |
 | `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
 | `holdMinutes` | `float` | read/write | How many minutes it must be held for. Writable on Medieval II. |
 | `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
-| `isCaptured` | `bool` | read-only | Whether it has been captured outright. |
-| `isContested` | `bool` | read-only | Whether somebody currently holds it. |
-| `sizeX` | `float` | read-only | Its full width: the diameter for a circular location, twice the half-width for a rectangular one. |
-| `sizeY` | `float` | read-only | Its full height. |
+| `isCaptured` | `bool` | read/write | Whether it has been captured outright. Writable, but the next update recomputes it from the hold clock. Drive `plazaControl` to 1 to make it stick. |
+| `isContested` | `bool` | read/write | Whether somebody currently holds it. Writable: re-derived from the soldiers inside the location every pass, so it holds until then. `alliance` says who is holding it. |
+| `sizeX` | `float` | read/write | Its full width: the diameter for a circular location, twice the half-width for a rectangular one. Writable: rebuilds the bounding radius the location counts soldiers within. NOTE: A circular location has one extent, so either axis sets its diameter. |
+| `sizeY` | `float` | read/write | Its full height. Writable: rebuilds the bounding radius the location counts soldiers within. NOTE: A circular location has one extent, so either axis sets its diameter. |
 | `valid` | `bool` | read-only | True while the object this reference names is still alive. Every other member of a dead reference reads null; reading one is never an error. |
-| `x` | `float` | read-only | Its centre. |
-| `y` | `float` | read-only | Its centre. |
+| `x` | `float` | read/write | Its centre. Writable: nothing is derived from the position alone. NOTE: An AI tactic that has already picked its approach keeps the point it snapshotted. |
+| `y` | `float` | read/write | Its centre. Writable: nothing is derived from the position alone. NOTE: An AI tactic that has already picked its approach keeps the point it snapshotted. |
 
 ## Methods
 

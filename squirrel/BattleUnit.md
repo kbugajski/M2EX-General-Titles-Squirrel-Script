@@ -2,7 +2,7 @@
 
 *Squirrel (house API) · type*
 
-A unit's battle statistics record - the SAME unit as `Unit`, seen from the battle's side, so it dies with the unit. Entirely read-only.
+A unit's battle statistics record - the SAME unit as `Unit`, seen from the battle's side, so it dies with the unit. Entirely read-only. Battle only.
 
 [← index](../README.md)
 

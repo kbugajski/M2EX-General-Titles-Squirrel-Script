@@ -11,14 +11,14 @@ The campaign's crusade slot. There is exactly one and it always exists - a crusa
 | Name | Type | Access | Description |
 | --- | --- | --- | --- |
 | `catholicReligionId` | `int` | read-only | The religion index of "catholic", or -1. |
-| `endTurn` | `int` | read-only | The turn the join window closes. |
+| `endTurn` | `int` | read/write | ⚠ The turn the LAST crusade ENDED, which the AI reads as a cooldown - not the join deadline, which is startTurn + length. Writable 0 .. the current turn. |
 | `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
 | `hereticReligionId` | `int` | read-only | The religion index of "heretic", or -1. |
 | `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
-| `joinWindow` | `int` | read-only | The join window in turns. |
+| `joinWindow` | `int` | read/write | The join window in turns, counted from startTurn. Lengthening it gives a crusade more time before the no-progress test starts. |
 | `orthodoxReligionId` | `int` | read-only | The religion index of "orthodox", or -1 when the mod has no such religion. |
-| `outcome` | `int` | read-only | How the last crusade ended: 0 none, 1 success, 2 failure, 3 cancelled. |
-| `startTurn` | `int` | read-only | The turn the crusade was called. |
+| `outcome` | `int` | read/write | How the last crusade ended: 0 none, 1 success, 2 failure, 3 cancelled. ⚠ The RECORD only - stop() is what ends a running crusade and pays out. |
+| `startTurn` | `int` | read/write | The turn the crusade was called. Writable 0 .. the current turn: the join-window test subtracts it in unsigned arithmetic, so a start turn in the future reads as "the window closed long ago". |
 | `target` | `Settlement?` | read-only | The settlement the crusade is called against, or null when none is running. |
 | `valid` | `bool` | read-only | True while the object this reference names is still alive. Every other member of a dead reference reads null; reading one is never an error. |
 

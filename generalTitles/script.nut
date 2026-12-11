@@ -1,6 +1,10 @@
 import "generalTitles/globals" as globals;
-import "generalTitles/managers/TitleManager" as TitleManager;
 import "generalTitles/helper" as helper;
+import "generalTitles/enums" as enums;
+
+//managers
+import "generalTitles/managers/TitleManager" as TitleManager;
+import "generalTitles/managers/FamilyMemberManager" as FamilyManager;
 
 local p = helper.p;
 
@@ -9,6 +13,8 @@ local scriptInit;
 local handlePromotion;
 local handleDegradation;
 local campLoaded = false;
+local handleChildBirth;
+local handleMarriage;
 
 // --------------------------------------------------------
 // EVENTS
@@ -35,23 +41,29 @@ local campLoaded = false;
 		return;
 	}
 
-	p($"Acquireld anicllary '{event.acquiredAncillary}'")
 	local anciKey: string = event.acquiredAncillary;
+	p($"Anclilary key: '{anciKey}'")
 	TitleManager.generalRecivedAnci(general, anciKey);
 
 });
 
+::events.on("CharacterMarries", function(event) {
+	p("CharacterMarries event hit.");
+	handleMarriage(event);
+});
+
+::events.on("Birth", function(event) {
+	p("Birth event hit.");
+	handleChildBirth(event);
+});
 
 ::events.on("BecomesFactionLeader", function(event) {
-
 	p("BecomesFactionLeader event hit.");
 	handlePromotion(event);
 });
 
-
 ::events.on("BecomesFactionHeir", function(event) {
 	p("BecomesFactionHeir event hit.");
-
 	handlePromotion(event);
 });
 
@@ -66,10 +78,14 @@ local campLoaded = false;
 });
 
 // --------------------------------------------------------
-// INITIALIZATION
+// FUNCTIONS
 
 scriptInit = function() {
 	p("Initializing persistent data.");
+
+	//setup consts
+	let byNameHideMode: number = enums.LastNameHide.Always;
+	let byNameCharLimit: number = 32;
 
 	//clone d_anciCounts
 	local anciCountsClone = {};
@@ -81,6 +97,8 @@ scriptInit = function() {
 		::persistent[globals.PERSISTENT_ROOT] <- {
 			//consts
 			[globals.DEFAULT_LEVEL_KEY] = globals.DEFAULT_LEVEL,
+			[globals.BYNAME_HIDE_CHAR_KEY] = byNameCharLimit,
+			[globals.BYNAME_MODE_KEY] = byNameHideMode,
 
 			// variables
 			["label_sequence"] = 0,
@@ -113,5 +131,17 @@ handlePromotion = function(event) {
 
 handleDegradation = function(event) {
 	TitleManager.refreshTitle(event.characterRecord)
+}
+
+handleChildBirth = function(event){
+	local child: instance = event.characterRecord;
+	local parent: instance = child.parent;
+	FamilyManager.handle(parent, child);
+}
+
+handleMarriage = function(event){
+	local general: instance = event.characterRecord;
+	local spouse: instance = general.spouse;
+	FamilyManager.handle(general, spouse);
 }
 

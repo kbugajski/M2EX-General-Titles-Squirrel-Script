@@ -15,44 +15,53 @@ A character standing on the campaign map. Dead characters, wives, children and o
 | `blockedPort` | `Port?` | read/write | The port this admiral is blockading. The blockade lives on his fleet, so this is the same field `Army.blockedPort` is; writing starts or lifts it. |
 | `bodyguard` | `Unit` | read-only | The bodyguard unit. |
 | `crusade` | `Crusade` | read-only | The crusade this character has joined, or null. Medieval II only. A character on a JIHAD reads null here and non-null on `jihad`: the engine hangs both off one pointer, so the two properties test the type. |
-| `crusadeJoinTurn` | `int` | read-only | The turn the character joined. Medieval II only. |
-| `crusadeNoProgressThisTurn` | `bool` | read-only | Whether no progress was made this turn. Medieval II only. |
-| `crusadeNoProgressTurns` | `int` | read-only | Turns without progress towards the target. Medieval II only. |
-| `crusadeTargetDistance` | `float` | read-only | Tiles to the crusade target, computed now. Medieval II only. |
+| `crusadeJoinTurn` | `int` | read/write | The turn the character joined. Writable with any turn up to the current one: the ten-turn progress window is keyed on (turn - this) and the engine re-seeds it, but a turn in the future would wrap the unsigned subtraction and switch the disband penalty on permanently. Medieval II only. |
+| `crusadeNoProgressThisTurn` | `bool` | read/write | Whether no progress was made this turn. Writable on the same terms; next turn's update reads it to decide whether the counter keeps running. Medieval II only. |
+| `crusadeNoProgressTurns` | `int` | read/write | Turns without progress towards the target - the number the disband penalty is keyed on. Writing runs the once-per-turn crusade update out of the way first, so the value stands for the rest of the turn. Medieval II only. |
+| `crusadeTargetDistance` | `float` | read-only | Tiles to the crusade target, computed now from the two positions. Read-only: nothing stores it, so move the character or the crusade's target. The penalty the ten-turn history drives is reachable through `crusadeNoProgressTurns`. Medieval II only. |
 | `crusadeType` | `int` | read-only | 0 none, 1 crusade, -1 jihad. Medieval II only. |
-| `dockedPort` | `Port?` | read-only | The port this admiral is docked in, or null. Read-only: the engine derives it from the dock in the character's own tile. |
+| `crusadeUpdatedTurn` | `int` | read/write | The turn the crusade progress accounting last ran on - the once-per-turn guard inside the crusade update. Moving it back makes the accounting run again this turn, moving it forward skips it. Medieval II only. |
+| `dockedPort` | `Port?` | read/write | The port this admiral is docked in, or null. Writing it is the whole arrival: the fleet is put on that port's dock tile, whatever was moored there is turned out, and this one moors. Writing null casts off without moving. Refused unless the character commands a fleet of its own, is not shut in a settlement, and the port belongs to its faction - a foreign port is blockaded, see `blockedPort`. |
+| `exactX` | `float` | read-only | Where the map is drawing him along X, in tiles and fractions of one - the walk position between tiles, not the tile itself. Use it to pin something to the model; use `x` for anything that reasons about the map. |
+| `exactY` | `float` | read-only | Where the map is drawing him along Y. Same interpolated position as `exactX`. |
 | `faction` | `Faction` | read-only | The faction this character belongs to. |
 | `fort` | `Fort` | read-only | The fort on this character's tile, or null. |
+| `fowVisible` | `bool` | read-only | Whether the map is drawing this character right now - the same test the renderer uses, so a garrisoned, travelling or hidden character answers false. |
 | `generation` | `int` | read-only | The slot's reuse counter; 0 for the id-addressed types. Together with index it is the reference's whole identity, and it is what makes a stale reference detectable after the slot is handed to a different object. |
-| `hasPlague` | `bool` | read/write | Whether the character carries the plague. Writing true infects it properly (flag and duration); it cannot be cured by writing false. |
+| `hasPlague` | `bool` | read/write | Whether the character carries the plague. Writing true infects it properly (flag and duration); writing false cures it the way the engine does when the illness runs its course. A character shut in a plagued settlement catches it again. |
 | `heroAbility` | `string` | read/write | The descr_hero_abilities entry, or "". Medieval II only. |
-| `inEnemyTerritory` | `bool` | read-only | Whether the character stands in a region owned by someone it is at war with. Asked of the map live - the stored flag on the character is written once at creation and never updated, in both games. |
+| `inEnemyTerritory` | `bool` | read-only | Whether the character stands in a region owned by someone it is at war with. Asked of the map live, and read-only for that reason - there is no field behind it. (The character's own flag of that name is written once at creation and never updated, in both games.) Move the character, or change the stance. |
 | `inEnemyZoc` | `bool` | read/write | Whether the character entered an enemy zone of control this turn and therefore cannot leave it again. |
 | `index` | `int` | read-only | The object's slot in its verification table. For the id-addressed types (Faction, Region) this is the id itself. |
-| `infiniteMovementPoints` | `bool` | read/write | Stop this character spending movement points. The read always returns false - the engine keeps no getter for the flag. |
+| `infiniteMovementPoints` | `bool` | read/write | Stop this character spending movement points. Reads properly now - the engine shipped no getter and this used to answer false for everyone. |
+| `isCardSelected` | `bool` | read-only | Whether this character's card is in the selection. Not isSelected, which asks whether it is the hud's one active character. |
+| `isHovered` | `bool` | read-only | Whether the cursor is currently over this character (placeholder). |
+| `isSelected` | `bool` | read-only | Whether this character is the player's currently-selected one (placeholder). |
 | `jihad` | `Jihad` | read-only | The jihad this character has joined, or null. Medieval II only. |
 | `markedForDeath` | `bool` | read/write | Whether this character is queued to die on the next faction sweep - the way to tell someone died before the engine caught up. Writing true is what `kill` does. |
-| `movementPoints` | `float` | read/write | The movement points actually available for a step - the minimum over the character and everything travelling with it. Writing sets the character's pool and mirrors it onto the bodyguard. |
-| `movementPointsModifier` | `float` | read-only | The bonus movement from traits, ancillaries and the crusade multiplier. Write `record.movementPointsBonus` to change it. |
-| `movementPointsPerTurn` | `float` | read-only | How much this character gets at the start of a turn. |
-| `movementPointsPerTurnWithArmy` | `float` | read-only | The per-turn maximum including the stack. |
-| `movementPointsWithArmy` | `float` | read-only | The pool including the stack. Recomputed after every action. |
-| `ownMovementPoints` | `float` | read/write | The character's own remaining pool. |
+| `movementPoints` | `float` | read/write | The movement points actually available for a step - the minimum over the character and everything travelling with it. Writing sets the character's pool and mirrors it onto the bodyguard. A queued multi-turn move is re-planned from the new value, so its move line and the leg walked at end turn follow the write; the order is dropped if the destination can no longer be reached. |
+| `movementPointsModifier` | `float` | read/write | The bonus movement as a FRACTION - 0.2 means this character moves 20% further. Comes from `record.movementPointsBonus` in steps of 0.05, plus Rome's Pharos and subterfuge bonuses. Writable, but rebuilt from those after every action. Before this version the read always answered 0. |
+| `movementPointsPerTurn` | `float` | read/write | How much this character gets at the start of a turn. Writable, but rebuilt from the bodyguard, the slowest unit of the stack or descr_character after every action - write `record.movementPointsBonus` for a lasting change. A queued multi-turn move is not re-planned: it is planned from `movementPointsPerTurnWithArmy`. |
+| `movementPointsPerTurnWithArmy` | `float` | read/write | The per-turn maximum including the stack. Same terms as `movementPointsPerTurn`. The legs of a queued multi-turn move after this turn's are cut from it, so writing re-plans the move. |
+| `movementPointsWithArmy` | `float` | read/write | The pool including the stack. Writing uses the engine's own override, the one the floating general uses; the value is recomputed as the minimum over the stack after every action, so it holds until the stack next moves. A queued multi-turn move is re-planned from the new value, so its move line and the leg walked at end turn follow the write; the order is dropped if the destination can no longer be reached. |
+| `ownMovementPoints` | `float` | read/write | The character's own remaining pool. Writing re-plans a queued multi-turn move as `movementPoints` does. |
+| `plagueTurns` | `int` | read/write | How long the character has had the plague, in turns; the illness ends once it reaches the campaign's plague duration. Reads properly now - the engine shipped no accessor and this used to be unreachable. |
 | `populationConverted` | `int` | read/write | How much population this priest converted last turn. Medieval II only. |
 | `record` | `CharacterRecord` | read-only | The persistent record behind this character. |
-| `regionId` | `int` | read-only | The region the character's tile is in. |
-| `religionShift` | `float` | read-only | How far the region's religion has shifted since this character entered it, 0 to 1. Medieval II only. |
-| `sedentaryTurns` | `int` | read-only | Consecutive turns without moving. |
+| `regionId` | `int` | read-only | The region the character's tile is in. Read-only: the region is a pure function of the tile, and a region is thousands of tiles, so there is nothing to move to. Set `x` / `y` or call `relocate` and the region follows. |
+| `religionShift` | `float` | read/write | How far the region's religion has shifted since this character entered it, 0 to 1. Writing moves the baseline the shift is measured from, so the read answers the value back; refused in an uninhabited region. Medieval II only. |
+| `sedentaryTurns` | `int` | read/write | Consecutive turns without moving, 0 to 65535. Writable; the engine bumps it on an idle turn and moving zeroes it. |
 | `settlement` | `Settlement` | read-only | The settlement on this character's tile, or null. A besieger sees the settlement it is besieging. |
-| `turnsIdle` | `int` | read-only | Turns idle. Medieval II only; 0 in Rome. |
-| `turnsInRegion` | `int` | read-only | Turns spent in the current region. Medieval II only. |
-| `turnsWithArmy` | `int` | read-only | Turns an auxiliary character has travelled with its stack. Medieval II only. |
+| `title` | `string` | read-only | The character's title as the game prints it - LOCALISED, and varying with his level: "King" or "Prince" for a faction leader, heir or former leader, otherwise the rank title for his type. This is what the native unit card puts after a general's name in its tooltip. `typeName` is the raw descr_character spelling and never changes; this is the one to show a player. |
+| `turnsIdle` | `int` | read/write | Turns idle. Writable; the end of turn bumps or zeroes it. Medieval II only; 0 in Rome. |
+| `turnsInRegion` | `int` | read/write | Turns spent in the current region. Writable; crossing a border zeroes it. Medieval II only. |
+| `turnsWithArmy` | `int` | read/write | Turns an auxiliary character has travelled with its stack. Writable. Medieval II only. |
 | `typeId` | `int` | read/write | The character type. Writing it re-points the character at a different descr_character row, which also swaps the strategy models, the portraits and the permitted actions. Compare against the enum table - the numbers differ between the two games. |
 | `typeName` | `string` | read-only | The character type as spelled in descr_character. |
 | `valid` | `bool` | read-only | True while the object this reference names is still alive. Every other member of a dead reference reads null; reading one is never an error. |
-| `visitingArmy` | `Army` | read/write | The stack this character travels WITH. Writing registers it in that stack's travelling-character list. |
-| `x` | `int` | read-only | Tile X. Immutable - use `relocate`, which also relinks the per-tile object lists and redoes the fog of war. |
-| `y` | `int` | read-only | Tile Y. Immutable - use `relocate`. |
+| `visitingArmy` | `Army` | read/write | The stack this character travels WITH. Writing a stack moves him into it at once, wherever he stands - no movement points, no adjacency - the way `Army.transportedArmy` boards a fleet; a stack aboard a fleet puts him on the fleet. Writing null steps him off onto a free tile next to the stack. Agents only: a general travels with his bodyguard unit, so move him with moveTo or transfer the unit. Also refused for a stack of another faction, a garrisoned stack (move him into the settlement or fort instead), a stack that already has 20 agents, a stack in battle, and a character - him or the stack's general - who is marked to die. |
+| `x` | `int` | read/write | Tile X. Writing one axis is a MOVE holding the other - the same relink, traveller drag and fog-of-war refresh `relocate` does. Use `relocate` to change both at once; it is one move rather than two. |
+| `y` | `int` | read/write | Tile Y. Same move as `x`. |
 
 ## Methods
 
@@ -85,6 +94,21 @@ Character.createFort() -> Fort?
 Build a fort on this character's tile. The character must command a stack; the faction pays the culture's fort cost.
 
 **Returns** `Fort?` — the new fort, or null.
+
+### infoVisibleTo
+
+```
+Character.infoVisibleTo(faction: Faction, category: int) -> bool
+```
+
+Whether `faction` may see a category of this character's info under the spying rules (owner sees all). `category` is an Enum.SpyInfo value - for a character the ones that matter are numbers, experience, upgrades, stats and traits.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `faction` | `Faction` | the viewing faction. |
+| `category` | `int` | An Enum.SpyInfo value. |
+
+**Returns** `bool` — whether that category is visible to `faction`.
 
 ### isCrusading
 
@@ -180,7 +204,7 @@ Abandon the jihad. Medieval II only.
 Character.moveTo(x: int, y: int) -> bool
 ```
 
-Issue a normal move order. ISSUE-AND-RETURN: the character walks over the following frames and this does not wait for it.
+Issue a normal move order. ISSUE-AND-RETURN: the character walks over the following frames and this does not wait for it. A tile holding a stack or fleet of his own faction is a join, as when the player drops him on it: he walks up and joins it on arrival - a general brings his stack and merges it, or boards it onto the fleet. Refused when it would not fit: too many units, not enough room aboard, or 20 agents already - when an agent standing next to the stack cannot step onto its tile (a river with no crossing between them), and when he or the general he would join is marked to die. An own settlement or fort makes him a visitor there.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -188,6 +212,25 @@ Issue a normal move order. ISSUE-AND-RETURN: the character walks over the follow
 | `y` | `int` |  |
 
 **Returns** `bool` — whether the order was accepted, NOT whether it arrived.
+
+### movementDigest
+
+```
+Character.movementDigest(searchType: int, turns: int) -> MoveDigest?
+```
+
+Everything worth reaching inside `movementExtents`: the settlements, forts, resources, characters and armies in range, each with what it costs to get there, how many turns it takes and whether it is yours - plus the reachable tiles themselves.
+
+A SNAPSHOT the script owns, not a live view. ⚠ runs the pathfinder on a cache miss and then sweeps the whole flood box, so ask for the smallest turn budget that answers the question and ask once.
+
+A character with no movement points left gets an EMPTY digest for a one-turn request: turn 1 means 'with the points in hand'.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `searchType` | `int` | which zone-of-control rules to path under. |
+| `turns` | `int` | how many turns of movement to explore. Everything in the digest is filtered to this. |
+
+**Returns** `MoveDigest?` — null outside a campaign, and for a searchType or turn count out of range - the same refusals `movementExtents` makes, because it is the same call.
 
 ### movementExtents
 
@@ -210,11 +253,11 @@ Everywhere this character can walk. ⚠ Runs the pathfinder: the work grows roug
 Character.orderAcquire(target: Character) -> bool
 ```
 
-Issue a merchant's acquire order. Medieval II only.
+Issue a merchant's acquire order against a rival merchant's resource monopoly. Medieval II only. ⚠ Unrelated to ancillary acquisition, which works on both ports.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `target` | `Character` |  |
+| `target` | `Character` | the rival merchant. |
 
 **Returns** `bool`
 
@@ -280,7 +323,7 @@ Issue a bribe order against a settlement.
 Character.orderDenounce(target: Character) -> bool
 ```
 
-Issue an inquisitor's denounce order. Medieval II only.
+Issue an inquisitor's denounce order. Medieval II only - Rome has no religion model and therefore no heresy, inquisitors or DENOUNCE action.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -336,7 +379,7 @@ Issue a diplomacy order against a settlement.
 Character.orderMarry(target: Character) -> bool
 ```
 
-Issue a princess's marriage proposal. Medieval II only.
+Issue a princess's marriage proposal. Medieval II only - Rome has no princess agent and no MARRY action. For marriage itself, which both ports have, use the character record's marriage calls.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -420,14 +463,38 @@ Issue a spy order against a settlement.
 Character.relocate(x: int, y: int) -> bool
 ```
 
-Put the character on a tile immediately - no order, no path, no movement points. Travelling characters and a transported army's general come along. When the tile will not take this character the nearest one that will is used, searched outward up to five tiles. Refused for a character inside a settlement.
+Put the character on a tile immediately - no order, no path, no movement points. Travelling characters and a transported army's general come along. When the tile will not take this character the nearest one that will is used, searched outward up to five tiles. A character inside a settlement or a fort is marched out first through the engine's own exit - a governor hands his post back, a garrison general takes his stack out, an admiral undocks.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `x` | `int` |  |
 | `y` | `int` |  |
 
-**Returns** `bool` — false when the tile is off the map, the character is in a settlement, or nothing within five tiles will take it.
+**Returns** `bool` — false when the tile is off the map or nothing within five tiles will take it. Every failure is logged.
+
+### select
+
+```
+Character.select() -> bool
+```
+
+Select this character on the strat map, as clicking it would - without the click path's hooks or voice-over. Only the player's own can be selected; anyone else's is refused.
+
+**Returns** `bool` — True if it was selected.
+
+### selectCard
+
+```
+Character.selectCard(mode: int) -> bool
+```
+
+Select this character's CARD on the hud rack - what clicking an agent card does, and what an order reads, since the engine's selection IS its cards. Distinct from select(), which sets the one active character the strat hud tracks. The card is made if the engine has none: cards are only built for whatever tab the native hud last asked for, so one a script racked itself has none.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `mode` | `int` | An Enum.SelectMode value: replace, add or toggle. |
+
+**Returns** `bool` — False if no card could be made, or its card refused.
 
 ### sendOffMap
 
@@ -466,6 +533,23 @@ Override this character's strategy-map model, saved with the campaign. Both game
 | `model` | `string` | a descr_model_strat.txt strat model name. |
 
 **Returns** `bool` — always true.
+
+### swapBodyguard
+
+```
+Character.swapBodyguard(unitType: string, experience: int, weapon: int, armour: int) -> bool
+```
+
+Replace this character's bodyguard with a fresh unit of the given type and levels. The old bodyguard is disbanded; a character with none simply gets one.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `unitType` | `string` | the bodyguard (general) unit type to switch to |
+| `experience` | `int` | starting experience / chevrons |
+| `weapon` | `int` | weapon upgrade level (clamped to the type's cap) |
+| `armour` | `int` | armour upgrade level (clamped to the type's cap) |
+
+**Returns** `bool` — false when the type is unknown or is not a general unit type.
 
 ### switchFaction
 

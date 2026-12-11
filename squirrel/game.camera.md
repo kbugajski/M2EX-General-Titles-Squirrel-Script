@@ -52,3 +52,19 @@ Set the camera zoom. 0 is right up close, 1 is far out; the engine clamps.
 
 **Returns** `bool` — True when the zoom was applied.
 
+### worldToScreen
+
+```
+game.camera.worldToScreen(x: number, y: number, z: number) -> table?
+```
+
+Project a strat-map world position to a screen pixel. Runs the same projection the settlement labels and the 3D map text use, so a script can lay its own overlay content over the map and have it track the camera.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `x` | `number` | Map x, in tiles; whole tiles or sub-tile fractions both work. |
+| `y` | `number` | Map y, in tiles. |
+| `z` | `number` | Height above the terrain at (x, y); 0 for ground level. |
+
+**Returns** `table?` — `{ x, y, scale }` - x and y are screen pixels, scale is the world-unit-to-pixel factor at that point, for sizing content that should zoom with the camera. Null when the map is not up, or the point is off-screen or culled.
+
