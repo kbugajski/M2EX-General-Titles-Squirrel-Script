@@ -13,13 +13,13 @@ let IgnoreMode = {
 
 // ==================================================================================
 
-// This enum (table actually) is used as global setting for script if to hide generals byName (lastname),
-// when he gets displayed title (regardless of 'data/titles/descr_ancillaries_ignore.nut' table)
+// This enum (table actually) is used as global setting for script if to hide generals byName (lastname) logic mode,
+// when he gets displayed title)
 // actual setting for script for this is in'scriptInit()' function, in 'script.nut' file
 let LastNameHide = {
     None = 0, // self-explenatory
-    Always = 1, // On getting displayed title, all generals will have their lastName (byName) hidden 
-    CharLimit = 2 // // ByName charcater limit - hides byName (lastName) if general whole displayed name (with title) length exceeds number set in 'scriptInit()'
+    Flipped = 1, // Flips logic of 'descr_anci_byNames.nut' table - on getting displayed title, all generals will have their lastName (byName) hidden,
+                 // if title (ancillary) IS NOT FOUND in table, character will have his lastname hidden
 
 }
 

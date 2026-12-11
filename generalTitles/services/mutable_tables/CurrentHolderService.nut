@@ -31,8 +31,8 @@ function add(anciKey: string, label: string): bool{
     return true;
 }
 
-// removes all tracked counts for label
-// then label entry itself
+// removes anciKey from current holder
+// UNSAFE
 // returns true on success, false on fail
 function remove(anciKey: string): bool{
     local table = ::persistent[globals.PERSISTENT_ROOT][tableKey];
@@ -45,8 +45,25 @@ function remove(anciKey: string): bool{
     return true;
 }
 
+// removes anciKey from current holder if it has same value (label) provided in args
+// SAFE
+// returns true on success, false on fail
+function removeSafe(anciKey: string, label: string): bool{
+    local table = ::persistent[globals.PERSISTENT_ROOT][tableKey];
+    local item = getItem(table, anciKey)
+    // if general table doesnt exist, return false
+    if(item == null)
+        return false;
+
+    if(item != label)
+        return false;
+    table.$rawdelete[anciKey];
+    return true;
+}
+
 return {
     add,
     get,
-    remove
+    remove,
+    removeSafe
 }

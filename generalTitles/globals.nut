@@ -34,7 +34,7 @@ let persistentRef = {
 let label_sequence = "label_sequence";
 let DEFAULT_LEVEL = level_data.DEFAULT_TITLE_LEVEL;
 let DEFAULT_LEVEL_KEY = "DEFAULT_LEVEL";
-let BYNAME_HIDE_CHAR_KEY = "BYNAME_LIMIT"; // <- check 'enums.nut' file - 'LastNameHide' enum (table)
+let BYNAME_HIDE_CHAR_KEY = "BYNAME_LIMIT"; // <- check 'script.nut' file - 'scriptInit()' func
 let BYNAME_MODE_KEY = "BYNAME_HIDE_MODE";
 
 // keynames of mutable (runtime) tables
@@ -46,6 +46,7 @@ let aliveTitleHolderTrack = "aliveTitleHolderTrack";
 let titleHolderCounts = "titleHolderCounts";
 // (leaderCounts)
 let factionLeaderCounts = "factionLeaderCounts";
+let leaderCountHolderTrack = "factionLeaderCounts";
 
 // keynames of immutable (constant) tables 
 // (generalTitles)
@@ -75,6 +76,7 @@ return{
     aliveTitleHolderTrack,
     titleHolderCounts,
     factionLeaderCounts,
+    leaderCountHolderTrack,
     leaderIgnore,
     leaderCounts,
     anciIgnore,
@@ -90,5 +92,7 @@ return{
         [anciIgnore] = t_anciIgnore,
         [anciLevels] = level_data.table,
         [anciCounts] = t_anciCounts,
+        [leaderCounts] = t_leaderCounts,
+        [leaderIgnore] = t_leaderIgnore,
     }
 }

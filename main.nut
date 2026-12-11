@@ -24,6 +24,57 @@ local function loadMods() {
     }
 }
 
+function p(msg: string) {
+    print($"[TEST]{msg}");
+}
+
+
+::events.on("Birth", function(event) {
+    local faction: any = event.faction; 
+    local c = ::game.campaign();
+    if(!(c.isPlayerFaction(faction.id)))
+        return;
+    p("Birth event hit.");
+    local child: instance = event.characterRecord;
+    p($"Child: '{child.displayName}'"); 
+    local father: instance = child.parent;
+    p($"Father: '{father.displayName}', is leader: {father.isLeader()}, is heir: {father.isHeir()}")
+})
+
+::events.on("CharacterBecomesAFather", function(event) {
+    local faction: any = event.faction; 
+    local c = ::game.campaign();
+    if(!(c.isPlayerFaction(faction.id)))
+        return;
+    p("CharacterBecomesAFather event hit.");
+    local general: instance = event.characterRecord;
+    p($"General: '{general.displayName}'"); 
+    p($"General num of kids: '{general.childCount}'"); 
+})
+
+::events.on("CharacterMarries", function(event) {
+    local faction: any = event.faction; 
+    local c = ::game.campaign();
+    if(!(c.isPlayerFaction(faction.id)))
+        return;
+    p("CharacterMarries event hit.");
+    local general: instance = event.characterRecord;
+    local spouse: instance = general.spouse;
+    p($"General: '{general.displayName}'"); 
+    p($"Spouse: '{spouse.displayName}'"); 
+})
+
+::events.on("CharacterMarriesPrincess", function(event) {
+    local faction: any = event.faction; 
+    local c = ::game.campaign();
+    if(!(c.isPlayerFaction(faction.id)))
+        return;
+    p("CharacterMarries event hit.");
+    local general: instance = event.characterRecord;
+    local spouse: instance = general.spouse;
+    p($"General: '{general.displayName}'"); 
+    p($"Spouse: '{spouse.displayName}'"); 
+})
 
 require("generalTitles/script");
 //loadMods()

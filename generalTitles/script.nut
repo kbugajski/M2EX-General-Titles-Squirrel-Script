@@ -15,6 +15,7 @@ local handleDegradation;
 local campLoaded = false;
 local handleChildBirth;
 local handleMarriage;
+local handleDeath;
 
 // --------------------------------------------------------
 // EVENTS
@@ -47,8 +48,18 @@ local handleMarriage;
 
 });
 
+::events.on(("characterDied") function(event) {
+	p("characterDied event hit.");
+	handleDeath(event);
+});
+
 ::events.on("CharacterMarries", function(event) {
 	p("CharacterMarries event hit.");
+	handleMarriage(event);
+});
+
+::events.on("CharacterMarriesPrincess", function(event) {
+	p("CharacterMarriesPrincess event hit.");
 	handleMarriage(event);
 });
 
@@ -84,8 +95,8 @@ scriptInit = function() {
 	p("Initializing persistent data.");
 
 	//setup consts
-	let byNameHideMode: number = enums.LastNameHide.Always;
-	let byNameCharLimit: number = 32;
+	let byNameHideMode: number = enums.LastNameHide.None;
+	let byNameCharLimit: number = 38;	
 
 	//clone d_anciCounts
 	local anciCountsClone = {};
@@ -130,7 +141,12 @@ handlePromotion = function(event) {
 };
 
 handleDegradation = function(event) {
-	TitleManager.refreshTitle(event.characterRecord)
+	local general = event.characterRecord;
+	if(!(general.isAlive)){
+		p($"Character {general.displayName} is not alive.")
+		return;
+	}
+	TitleManager.refreshTitle(general)
 }
 
 handleChildBirth = function(event){
@@ -143,5 +159,16 @@ handleMarriage = function(event){
 	local general: instance = event.characterRecord;
 	local spouse: instance = general.spouse;
 	FamilyManager.handle(general, spouse);
+}
+
+handleDeath = function(event){
+	local general = event.characterRecord;
+
+	if (!(::game.evaluateCondition("IsGeneral"))) {
+		p("Character is not a general.");
+		return;
+	}
+	//TitleManager.refreshTitle();
+	TitleManager.handleDeath(general);
 }
 

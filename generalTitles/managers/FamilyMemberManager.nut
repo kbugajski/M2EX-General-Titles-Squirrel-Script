@@ -27,7 +27,7 @@ function handle(general: instance, member: instance){
     }
 
     //get hidden byName(lastname) by label (if exist in first place) 
-    local result: string|null = s_byNameTrack(label);
+    local result: string|null = s_byNameTrack.get(label);
     if(result == null){
         p($"Label not found in byName track. Returning");
         return;

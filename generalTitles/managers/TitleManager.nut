@@ -43,6 +43,8 @@ local isCountableOrNullIfIgnore;
 local getSanatizedName;
 local getIfInAliveTrack;
 local increaseCountForName;
+local handleDeath;
+local getCharacterTitlesByGeneral;
 
 /*
     Because theres no 'AncillaryLost' event in M2EX rn,
@@ -56,6 +58,7 @@ local increaseCountForName;
 // and update name count if needed 
 function generalRecivedAnci(general: any, anciKey: string){
     
+
     //check if its title ancillary
     local ancillary = ::vnv.ancillary(anciKey);
     local isTitle = s_anciTypes.isFound(ancillary.type);
@@ -90,6 +93,8 @@ function generalRecivedAnci(general: any, anciKey: string){
         helper.setCharacterLabel(general);
     
     let label = general.label;
+
+
 
     let currName: string = getSanatizedName(general);
     //update current holder track
@@ -131,6 +136,7 @@ refreshTitle = function(general: any){
     removeTitleFromGeneral(general);
     
     if(general.isHeir() || general.isLeader()){
+        p("General is heir or leader");
         return;
     }
     
@@ -174,8 +180,12 @@ getCharacterTitles = function(label: string): array|null{
     if(general == null){
         return null;
     }
+    return getCharacterTitlesByGeneral(general);
+   
+}
 
-    local result: array = [];
+getCharacterTitlesByGeneral = function(general: instance): array|null{
+     local result: array = [];
    
 
     for (local i = 0; i < general.ancillaryCount; i += 1) {
@@ -190,7 +200,6 @@ getCharacterTitles = function(label: string): array|null{
 
 	return result;
 }
-
 // returns title(ancillary key) of highest level from passed array of ancillaries
 // or null if array was empty in first place
 getCharacterHighestLevelTitle = function(titles: array): string|null{
@@ -237,24 +246,31 @@ applyTitleToGeneral = function(general: any, anciKey: string, count: number|null
 
     local isLastNameRemoved: bool = false;
     local fullName: string = general.displayName;
-    
+    local isBynameLogicFlipped: bool = false;
     // first check global byName mode
     local byNameMode: number = pers[globals.PERSISTENT_ROOT][globals.BYNAME_MODE_KEY];
-    if(byNameMode == enums.LastNameHide.Always){
-        p($"Global byName hide mode is always");
-        isLastNameRemoved = true;
-    }
-    else if(byNameMode == enums.LastNameHide.CharLimit){
-        p($"Global byName hide mode is CharLimit, fullname: '{fullName}', len(): '{fullName.len()}'");
-        isLastNameRemoved = fullName.len() > pers[globals.PERSISTENT_ROOT][globals.BYNAME_HIDE_CHAR_KEY] ? true : false;
+  
+    if(byNameMode == enums.LastNameHide.Flipped){
+        p($"Global byName hide mode logic is filpped");
+        isBynameLogicFlipped = true;
     }
 
-    // then check indvidually
-    if(!isLastNameRemoved)
-        isLastNameRemoved = s_anciByNames.isFound(anciKey, lastName);
-
-    if(isLastNameRemoved == false)
+    local indv_isFound: bool = s_anciByNames.isFound(anciKey, lastName);
+    if(indv_isFound){
+        p($"AnciByNames is found.");
+    }
+    
+    // if indv_isfound when logic is not filped 
+    // or not indv_isFound when logic is flpped
+    if(indv_isFound == isBynameLogicFlipped)
         return;
+
+    local len: number = fullName.len();
+    local limit: number =  pers[globals.PERSISTENT_ROOT][globals.BYNAME_HIDE_CHAR_KEY];
+    p($"Global byName hide mode is CharLimit, fullname: '{fullName}', len(): '{len}', global char limit: '{limit}'");
+    if(len > limit)
+        return;
+
 
     local label: string = general.label;
     //save general current lastName(byName)
@@ -318,8 +334,10 @@ getSanatizedName = function(general: any): string{
     local name: string = general.displayFirstName;
     p($"Pre-santatized name: '{name}'");
     local anciKey: string|null = s_displayedTitleTrack.get(general.label); 
-    if(anciKey == null)
+    if(anciKey == null){
+        p($"General {general.displayFirstName} has no displated title");
         return name;
+    }
     
     local modeOrCounted: bool|null = isCountableOrNullIfIgnore(anciKey);         
 
@@ -348,8 +366,30 @@ increaseCountForName = function(anciKey: string, name: string): number{
     return newCount;
 }
 
+handleDeath = function(general: instance){
+    local label: string|null = general.label;
+    if(strlib.isNullOrEmpty(label)){
+        p($"Label not found. Returning")
+        return;
+    }
+
+    local titles: array|null = getCharacterTitlesByGeneral(general);
+    
+    if(titles != null){
+        foreach(val in titles){
+            p($"Reseting current holder '{general.displayName}', label '{label}' for anci: '{val}'");
+            s_holderTrack.removeSafe(val, label);
+        }
+    }
+
+    s_aliveTrack.remove(label);
+    s_displayedTitleTrack.remove(label);
+    s_byNameTrack.remove(label);
+}
+
 return{
     generalRecivedAnci = generalRecivedAnci,
-    refreshTitle
+    refreshTitle,
+    handleDeath
 }
 
