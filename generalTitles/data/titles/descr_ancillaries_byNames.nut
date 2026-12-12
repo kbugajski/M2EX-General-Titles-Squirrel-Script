@@ -32,8 +32,6 @@ local data = {
 		// 		["de_Tripoli"] = true
 		// },
 		// ["dearmad_hre"] = {} <- getting this title (ancillary) will make generals always hide its byName(lastName)
-
-
 		["tripoli"] = {
 			["de Tripoli"] = true
 		},

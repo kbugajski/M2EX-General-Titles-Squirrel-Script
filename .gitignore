@@ -1,10 +1,4 @@
-.vscode/
-core/
-factionLeaderNameCounts/
-modules/
-squirrel/
-ui/
-api.d.nut.
-main.nut.
-manifest
+main.nut
+api.d.nut
+manifest.nut
 README.md

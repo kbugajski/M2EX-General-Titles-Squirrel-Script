@@ -6,7 +6,7 @@
 
 local data = {
 	//TEMPLATE:
-	//["{anicillary_type}"] = true
+	//["{ancillary_type}"] = true
 
 	//EXAMPLES:
 	//["dearmad_her"] = true,
