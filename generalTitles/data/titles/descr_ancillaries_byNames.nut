@@ -16,7 +16,7 @@
 // 	Value of each inner key (lastName) is irrelevent, so I used 'true' as value for each one,
 // 	as script only checks if such key exists
 //
-//	IMPORTANT
+//	IMPORTANT:
 //  Setting inner-table (with byNames) for title (ancillary) empty, will always make general 'hide' thier byName(lastName), regardless what actual lastname he has (look at second example)
 //
 local data = {

@@ -224,6 +224,9 @@ leaderCountsInit = function(){
 	for(local i = 0; i < factionCount; i++) {
 		local faction = ::game.faction(i);
 		p("Faction name: " + faction.name);
+		
+		if(faction.name == "slave")
+			return;
 
 		if(faction.status != 0){
 			p("Faction status is not alive")
