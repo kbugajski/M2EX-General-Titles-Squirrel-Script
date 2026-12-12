@@ -36,6 +36,9 @@ local data = {
 
 		["tripoli"] = {
 			["de Tripoli"] = true
+		},
+		["jaffa"] = {
+			["de Ibelin"] = true
 		}
 
 }

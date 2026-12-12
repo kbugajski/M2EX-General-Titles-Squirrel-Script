@@ -9,7 +9,7 @@ import "generalTitles/services/constant_tables/LeaderIgnore" as s_leaderIgnore;
 
 //mutable tables services
 import "generalTitles/services/mutable_tables/LeaderCountsService" as s_leaderCounts;
-import "generalTitles/services/mutable_tables/LeaderTrackServuce" as s_leaderTrack;
+import "generalTitles/services/mutable_tables/LeaderTrackService" as s_leaderTrack;
 
 //MANAGERS
 
@@ -17,7 +17,7 @@ import "generalTitles/managers/GeneralNameManager" as m_namer;
 
 
 //local impl of print 
-local p = function(mgs: string){
+local p = function(msg: string){
     helper.p($"[LEADER_MANAGER]{msg}");
 }
 
@@ -35,26 +35,29 @@ addCountToLeader = function(general: instance, faction: instance){
         return;
     }
 
-    local label: string|null = general.label;
+    
 
-    if(strlib.isNullOrEmpty(Label))
+    if(strlib.isNullOrEmpty(general.label))
         helper.setCharacterLabel(general);
 
+    local label: string|null = general.label;
     //asserting that general has not displayed title in this moment(check event callback in 'script.nut' file)
     local name: string = general.displayFirstName;
     p($"General d. firstname: '{name}'");
     local previousCount: number|null = s_leaderTrack.get(label, factionKey);
     if(previousCount != null){
-        applyCountToLeader(general, previousCount);
+        p("Pervious count found")
+        local newName: string = m_namer.applyCount(name, previousCount);
+        general.shortName = newName;
         return;
     }
     local newCount: number = appendAndGetCount(factionKey, name);
-    local newName: string = m_namer(name, newCount);
+    local newName: string = m_namer.applyCount(name, newCount);
     general.shortName = newName;
 }
 
 removeCountFromLeader = function(general: instance, faction: instance){
-    local factionKey: string = faction   
+    local factionKey: string = faction.name;       
     local isIgnored: bool = s_leaderIgnore.isFound(factionKey)
 
     if(isIgnored){
@@ -70,7 +73,7 @@ removeCountFromLeader = function(general: instance, faction: instance){
 
 appendAndGetCount = function(factionKey: string, name: string): number{
     local count: number = s_leaderCounts.add(factionKey, name);
-    return number;
+    return count;
 }
 
 handleDeath = function(general: instance) {

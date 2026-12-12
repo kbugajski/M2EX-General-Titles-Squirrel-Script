@@ -22,6 +22,15 @@ local data = {
         // 		["Bolesław"] = 4,
         // 		["Leszek"] = 2,
     	// },
+		["jerusalem"] = {
+			["Baldwin"] = 3,
+			["Almaric"] = 1,
+			["Godfrey"] = 1
+		},
+		["antioch"] = {
+			["Bohemond"] = 2,
+			["Raymond"] = 1
+		}
 	}
 
 return data;

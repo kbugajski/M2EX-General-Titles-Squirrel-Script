@@ -25,9 +25,31 @@ function getNullable(table: any, key : string): any|null{
 	return item;
 }
 
+function deepClone(obj) {
+    local t = type(obj);
+    
+    if (t == "table") {
+        local result = {};
+        foreach (key, val in obj) {
+            result[key] <- deepClone(val);
+        }
+        return result;
+    }
+    else if (t == "array") {
+        local result = [];
+        foreach (val in obj) {
+            result.append(deepClone(val));
+        }
+        return result;
+    }
+    
+    return obj;
+}
+
 return {
 	setCharacterLabel,
 	p,
 	getNullable,
 	debugMode,
+	deepClone
 }

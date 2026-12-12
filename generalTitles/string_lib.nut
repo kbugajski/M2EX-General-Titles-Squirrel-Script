@@ -41,13 +41,14 @@ function getPosOfFirstFromLeft(str: string, char: number): number|null{
 function isNullOrEmpty(str: string|null): bool {
     if(str == null)
         return true;
+    str = str.strip();
     if(str == "")
         return true;
     return false;
 }
 
 function getRomanicNumber(num: number): string {
-    if(number <= 0)
+    if(num <= 0)
         return "";
 
 	local rules = [

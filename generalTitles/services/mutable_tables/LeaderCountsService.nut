@@ -4,6 +4,12 @@ import "generalTitles/globals" as globals;
 //if key not found in table, returns null (without throwing an error)
 local getItem = helper.getNullable;
 
+local p = function(msg:string){
+    if(helper.debugMode)
+        helper.p($"[LEADER_COUNT_SERVICE]{msg}");
+}
+
+
 // table ref
 let tableKey = globals.factionLeaderCounts;
 
@@ -34,19 +40,24 @@ function add(factionKey: string, name: string): number{
     
     // if faction table doesnt exist, init it
     if(factionKeyTable == null){
+        p($"Faction '{factionKey}' key not found.")
         table[factionKey] <- {};
         factionKeyTable = table[factionKey];
+        factionKeyTable[name] <- 1;
+        return 1;
     }
 
     local item = getItem(factionKeyTable, name);
 
     // if faction table doesnt exist, init it
     if(item == null){
+        p($"Name '{name}' key not found. Returning 1")
         factionKeyTable[name] <- 1;
         return 1;
     }
     // else add new anci track
     factionKeyTable[name] = item + 1;
+    p($"Name found. Returning '{item + 1}'");
     return item + 1;
 }
 

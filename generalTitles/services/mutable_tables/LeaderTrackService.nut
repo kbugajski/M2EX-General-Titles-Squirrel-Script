@@ -3,6 +3,7 @@ import "generalTitles/globals" as globals;
 
 let tableKey = globals.leaderCountHolderTrack;
 
+
 //if key not found, returns null
 local getItem = helper.getNullable;
 

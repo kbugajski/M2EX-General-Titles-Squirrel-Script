@@ -24,7 +24,7 @@ local data = {
 		// 	  ["Reynald"] = 1,
 		// },
 		["tripoli"] = {
-			["Raymond"] = 3
+			["Raymond"] = 2
 		}
 	}
 

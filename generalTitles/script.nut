@@ -5,9 +5,12 @@ import "generalTitles/enums" as enums;
 //managers
 import "generalTitles/managers/TitleManager" as TitleManager;
 import "generalTitles/managers/FamilyMemberManager" as FamilyManager;
-import "generalTitles/managers/LeaderManager.nut" as LeaderManager;
+import "generalTitles/managers/LeaderManager" as LeaderManager;
 
 local p = helper.p;
+
+// for skipping 'BecomesFactionLeader' event trigger at start of new campaign
+local dataBuildAviable = true;
 
 // Forward declarations
 local scriptInit;
@@ -17,6 +20,7 @@ local campLoaded = false;
 local handleChildBirth;
 local handleMarriage;
 local handleDeath;
+local leaderCountsInit;
 
 // --------------------------------------------------------
 // EVENTS
@@ -24,6 +28,11 @@ local handleDeath;
 
 ::events.on("newGameLoaded", function() {
 	scriptInit();
+});
+
+::events.on("newGameStart", function(){
+	// on new game start, set this to false
+	dataBuildAviable = false;
 });
 
 
@@ -99,16 +108,15 @@ scriptInit = function() {
 	let byNameHideMode: number = enums.LastNameHide.None;
 	let byNameCharLimit: number = 38;	
 
-	//clone d_anciCounts
-	local anciCountsClone = {};
-	foreach (anci, namesTable in globals.descr_tables[globals.anciCounts]) {
-        anciCountsClone[anci] <- clone namesTable;
-    }
-
-	local leaderCountsClone = {};
-	foreach (count, namesTable in globals.descr_tables[globals.leaderCounts]) {
-        anciCountsClone[count] <- clone namesTable;
-    }
+	//clone tables
+	local anciIgnoreClone = helper.deepClone(globals.descr_tables[globals.anciIgnore]);
+	local anciTypesClone = helper.deepClone(globals.descr_tables[globals.anciTypes]);
+	local anciByNamesClone = helper.deepClone(globals.descr_tables[globals.anciByNames]);
+	local anciOverridesClone = helper.deepClone(globals.descr_tables[globals.anciOverrides]);
+	local anciLevelsClone = helper.deepClone(globals.descr_tables[globals.anciLevels]);
+	local anciCountsClone = helper.deepClone(globals.descr_tables[globals.anciCounts]);
+	local leaderCountsClone = helper.deepClone(globals.descr_tables[globals.leaderCounts]);
+	local leaderIgnoreClone = helper.deepClone(globals.descr_tables[globals.leaderIgnore]);
 
 	if (!(globals.PERSISTENT_ROOT in ::persistent)) {
 		::persistent[globals.PERSISTENT_ROOT] <- {
@@ -121,12 +129,12 @@ scriptInit = function() {
 			["label_sequence"] = 0,
 
 			// const tables
-			[globals.anciIgnore] = globals.descr_tables[globals.anciIgnore],
-			[globals.anciTypes] = globals.descr_tables[globals.anciTypes],
-			[globals.anciByNames] = globals.descr_tables[globals.anciByNames],
-			[globals.anciOverrides] = globals.descr_tables[globals.anciOverrides],
-			[globals.anciLevels] = globals.descr_tables[globals.anciLevels],
-			[globals.leaderIgnore] = globals.descr_tables[globals.leaderIgnore],
+			[globals.anciIgnore] = anciIgnoreClone,
+			[globals.anciTypes] = anciTypesClone,
+			[globals.anciByNames] = anciByNamesClone,
+			[globals.anciOverrides] = anciOverridesClone,
+			[globals.anciLevels] = anciLevelsClone,
+			[globals.leaderIgnore] = leaderIgnoreClone,
 			
 			// mutable tables
 			[globals.currentTitleHolders] = {},
@@ -135,20 +143,28 @@ scriptInit = function() {
 			[globals.aliveTitleHolderTrack] = {},
 			[globals.titleHolderCounts] = anciCountsClone,
 			[globals.factionLeaderCounts] = leaderCountsClone,
-			[globals.factionLeaderCountsTrack] = {},
+			[globals.leaderCountHolderTrack] = {},
 
 
 		};
 		globals.persistentRef.data = ::persistent[globals.PERSISTENT_ROOT];
 	}
-
+	dataBuildAviable = true;
+	leaderCountsInit();
 
 	p("Persistent data initialized.");
 };
 
 handlePromotion = function(event, isLeader: bool = false) {
+	if(dataBuildAviable == false)
+		return;
+
 	local general = event.characterRecord;
+	if(general == null){
+		p("General is null. Skipping");
+	}
 	
+
 	TitleManager.refreshTitle(general)
 	if(!isLeader)
 		return;
@@ -182,14 +198,39 @@ handleMarriage = function(event){
 }
 
 handleDeath = function(event){
-	local general = event.characterRecord;
+	if(dataBuildAviable == false)
+		return;
 
 	if (!(::game.evaluateCondition("IsGeneral"))) {
 		p("Character is not a general.");
 		return;
 	}
+
+	if(!"characterRecored" in event)
+		return;
+
+	local general = event.characterRecord;
+
 	//TitleManager.refreshTitle();
 	TitleManager.handleDeath(general);
 	LeaderManager.handleDeath(general);
 }
 
+leaderCountsInit = function(){
+	p("Leader counts start initing");
+	local factionCount = ::game.factionCount();
+	p("FactionCount: " + factionCount);
+
+	for(local i = 0; i < factionCount; i++) {
+		local faction = ::game.faction(i);
+		p("Faction name: " + faction.name);
+
+		if(faction.status != 0){
+			p("Faction status is not alive")
+			continue;
+		}
+		local factionLeader = faction.leader;
+		p("Faction leader displayFirstName: " + factionLeader.displayFirstName);
+		LeaderManager.addCountToLeader(factionLeader, faction);
+	}
+}
