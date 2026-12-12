@@ -46,7 +46,7 @@ let aliveTitleHolderTrack = "aliveTitleHolderTrack";
 let titleHolderCounts = "titleHolderCounts";
 // (leaderCounts)
 let factionLeaderCounts = "factionLeaderCounts";
-let leaderCountHolderTrack = "factionLeaderCounts";
+let leaderCountHolderTrack = "factionLeaderCountsTrack";
 
 // keynames of immutable (constant) tables 
 // (generalTitles)

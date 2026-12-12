@@ -5,6 +5,7 @@ import "generalTitles/enums" as enums;
 //managers
 import "generalTitles/managers/TitleManager" as TitleManager;
 import "generalTitles/managers/FamilyMemberManager" as FamilyManager;
+import "generalTitles/managers/LeaderManager.nut" as LeaderManager;
 
 local p = helper.p;
 
@@ -70,7 +71,7 @@ local handleDeath;
 
 ::events.on("BecomesFactionLeader", function(event) {
 	p("BecomesFactionLeader event hit.");
-	handlePromotion(event);
+	handlePromotion(event, true);
 });
 
 ::events.on("BecomesFactionHeir", function(event) {
@@ -85,7 +86,7 @@ local handleDeath;
 
 ::events.on("CeasedFactionLeader", function(event) {
 	p("CeasedFactionLeader event hit.");
-	handleDegradation(event);
+	handleDegradation(event, true);
 });
 
 // --------------------------------------------------------
@@ -104,6 +105,11 @@ scriptInit = function() {
         anciCountsClone[anci] <- clone namesTable;
     }
 
+	local leaderCountsClone = {};
+	foreach (count, namesTable in globals.descr_tables[globals.leaderCounts]) {
+        anciCountsClone[count] <- clone namesTable;
+    }
+
 	if (!(globals.PERSISTENT_ROOT in ::persistent)) {
 		::persistent[globals.PERSISTENT_ROOT] <- {
 			//consts
@@ -120,6 +126,7 @@ scriptInit = function() {
 			[globals.anciByNames] = globals.descr_tables[globals.anciByNames],
 			[globals.anciOverrides] = globals.descr_tables[globals.anciOverrides],
 			[globals.anciLevels] = globals.descr_tables[globals.anciLevels],
+			[globals.leaderIgnore] = globals.descr_tables[globals.leaderIgnore],
 			
 			// mutable tables
 			[globals.currentTitleHolders] = {},
@@ -127,6 +134,9 @@ scriptInit = function() {
 			[globals.savedGeneralLastNames] = {},
 			[globals.aliveTitleHolderTrack] = {},
 			[globals.titleHolderCounts] = anciCountsClone,
+			[globals.factionLeaderCounts] = leaderCountsClone,
+			[globals.factionLeaderCountsTrack] = {},
+
 
 		};
 		globals.persistentRef.data = ::persistent[globals.PERSISTENT_ROOT];
@@ -136,16 +146,26 @@ scriptInit = function() {
 	p("Persistent data initialized.");
 };
 
-handlePromotion = function(event) {
-	TitleManager.refreshTitle(event.characterRecord)
+handlePromotion = function(event, isLeader: bool = false) {
+	local general = event.characterRecord;
+	
+	TitleManager.refreshTitle(general)
+	if(!isLeader)
+		return;
+	local faction: instance = event.faction;
+	LeaderManager.addCountToLeader(general, faction);
 };
 
-handleDegradation = function(event) {
+handleDegradation = function(event, isLeader: bool = false) {
 	local general = event.characterRecord;
 	if(!(general.isAlive)){
 		p($"Character {general.displayName} is not alive.")
 		return;
 	}
+	if(isLeader){
+		LeaderManager.removeCountFromLeader(general);
+	}
+
 	TitleManager.refreshTitle(general)
 }
 
@@ -170,5 +190,6 @@ handleDeath = function(event){
 	}
 	//TitleManager.refreshTitle();
 	TitleManager.handleDeath(general);
+	LeaderManager.handleDeath(general);
 }
 

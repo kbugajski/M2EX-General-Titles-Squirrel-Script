@@ -47,6 +47,9 @@ function isNullOrEmpty(str: string|null): bool {
 }
 
 function getRomanicNumber(num: number): string {
+    if(number <= 0)
+        return "";
+
 	local rules = [
 		["M", 1000],
 		["CM", 900],
