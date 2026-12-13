@@ -32,9 +32,6 @@ let data = {
 	//EXAMPLES:
 	//["dearmad_holy_roman_emperor"] = HIGHEST_LEVEL,
 	//["dearmad_antioch"] = UPPER_LEVEL
-	["templar_grandmaster"] = HIGHEST_LEVEL,
-	["hospitaller_marshal"] = HIGHEST_LEVEL,
-	["hospitaller_grandmaster"] = HIGHEST_LEVEL,
 }
 
 //=====================================================================================

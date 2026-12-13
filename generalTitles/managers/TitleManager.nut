@@ -259,18 +259,19 @@ applyTitleToGeneral = function(general: any, anciKey: string, count: number|null
     if(indv_isFound){
         p($"AnciByNames is found.");
     }
-    
-    // if indv_isfound when logic is not filped 
-    // or not indv_isFound when logic is flpped
-    if(indv_isFound == isBynameLogicFlipped)
+    local removeByName = (indv_isFound == isBynameLogicFlipped) ? false : true;
+    if(!removeByName)
         return;
-
+    
     local len: number = fullName.len();
     local limit: number =  pers[globals.PERSISTENT_ROOT][globals.BYNAME_HIDE_CHAR_KEY];
     p($"Global byName hide mode is CharLimit, fullname: '{fullName}', len(): '{len}', global char limit: '{limit}'");
-    if(len > limit)
+    
+    if(len > limit && !removeByName)
         return;
-
+    
+    // if indv_isfound when logic is not filped 
+    // or not indv_isFound when logic is flpped
 
     local label: string = general.label;
     //save general current lastName(byName)

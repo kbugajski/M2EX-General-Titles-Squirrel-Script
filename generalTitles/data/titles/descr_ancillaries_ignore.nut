@@ -12,9 +12,6 @@ local data = {
 	//EXAMPLES
 	//["dearmad_tripoli"] = enums.IgnoreMode.Default,
 	//["dearmad_templar_grandmaster"] = enums.IgnoreMode.NoCount
-	["templar_grandmaster"] = enums.IgnoreMode.NoCount,
-	["hospitaller_marshal"] = enums.IgnoreMode.NoCount,
-	["hospitaller_grandmaster"] = enums.IgnoreMode.NoCount
 }
 
 //=====================================================================================

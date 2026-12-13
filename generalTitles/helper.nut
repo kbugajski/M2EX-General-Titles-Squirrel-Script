@@ -1,6 +1,6 @@
 import "generalTitles/globals" as globals;
 
-let debugMode = true;
+let debugMode = false;
 
 function setCharacterLabel(character: any) {
 	local sequence = globals.label_sequence;

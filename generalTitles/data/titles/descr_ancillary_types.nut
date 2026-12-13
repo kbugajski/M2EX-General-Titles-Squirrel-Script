@@ -10,9 +10,6 @@ local data = {
 
 	//EXAMPLES:
 	//["dearmad_her"] = true,
-	["special_title"] = true,
-	["dearmad_her"] = true,
-	["Heraldry"] = true
 }
 
 //============================================================
