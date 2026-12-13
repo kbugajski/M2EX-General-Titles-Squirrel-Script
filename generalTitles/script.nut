@@ -39,6 +39,7 @@
 			a) 'byNameHideMode' - (enum) sets logic of hiding byNames (lastNames): 'None' (default) -> all generals with titles have their lastNames displayed, unless its specified in byName 'descr' table
 								'Flipped' -> all generals w. titles will have their lastNames hidden unless its specified in byName 'descr' table
 			b) 'byNameCharLimit' - sets limtt of chars that generals full displayed name need to break, to have its lastName hidden, regardless of 'byNameHideMode' setting
+			c) 'debugMode' - found inside 'helper.nut' file, if set true will  log info system.log, by default is set to false 
 
 	FACTION LEADER COUNTS INFO:
 		This script also contains my pervious one for faction leaders, because using that and 'generalTitles' one seperatly would casue bugs. Works same way it was.

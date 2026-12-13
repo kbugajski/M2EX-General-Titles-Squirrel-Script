@@ -9,7 +9,8 @@ local data = {
 	//["{ancillary_type}"] = true
 
 	//EXAMPLES:
-	//["dearmad_her"] = true,
+	//["Heraldry"] = true, // Dei Ag use this
+	//["dearmad_her"] = true, // SS6.3 use this
 }
 
 //============================================================
